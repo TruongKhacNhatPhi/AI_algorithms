@@ -1,0 +1,1 @@
+"""Desktop (pygame) visualizer."""

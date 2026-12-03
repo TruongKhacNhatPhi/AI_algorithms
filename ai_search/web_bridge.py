@@ -9,11 +9,11 @@ Mọi hàm đều nhận và trả về chuỗi JSON để ranh giới JS <-> Py
 """
 import json
 
-from bfs import BFS
-from dfs import DFS
-from dls import DLS
-from problems import GRAPH_PRESETS, PROBLEMS, Puzzle8Problem, VacuumProblem, WeightedGraphProblem
-from ucs import UCS
+from ai_search.algorithms.bfs import BFS
+from ai_search.algorithms.dfs import DFS
+from ai_search.algorithms.dls import DLS
+from ai_search.algorithms.ucs import UCS
+from ai_search.problems import GRAPH_PRESETS, PROBLEMS, Puzzle8Problem, VacuumProblem, WeightedGraphProblem
 
 ALGORITHMS = {
     "BFS": {

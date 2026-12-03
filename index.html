@@ -248,7 +248,17 @@
    qua cầu nối web_bridge.py. Không cần server Python.
    ================================================================== */
 
-const PY_FILES = ['problems.py', 'bfs.py', 'dfs.py', 'dls.py', 'ucs.py', 'web_bridge.py'];
+const PY_PACKAGE = 'ai_search';
+const PY_FILES = [
+  'ai_search/__init__.py',
+  'ai_search/algorithms/__init__.py',
+  'ai_search/algorithms/bfs.py',
+  'ai_search/algorithms/dfs.py',
+  'ai_search/algorithms/dls.py',
+  'ai_search/algorithms/ucs.py',
+  'ai_search/problems.py',
+  'ai_search/web_bridge.py',
+];
 const ALGO_STYLE = {
   BFS: { accent: '#4338CA', soft: '#E8E6F8' },
   DFS: { accent: '#C2410C', soft: '#FAE8DF' },
@@ -305,9 +315,10 @@ async function boot() {
       if (!res.ok) throw new Error(`Cannot load ${f} (HTTP ${res.status})`);
       return res.text();
     }));
+    py.FS.mkdirTree('/home/pyodide/' + PY_PACKAGE + '/algorithms');
     PY_FILES.forEach((f, i) => py.FS.writeFile('/home/pyodide/' + f, sources[i]));
     py.runPython("import sys\nsys.path.insert(0, '/home/pyodide')");
-    S.runner = py.pyimport('web_bridge');
+    S.runner = py.pyimport('ai_search.web_bridge');
 
     S.info = call('info');
     S.puz = S.info.puzzle_default.slice();

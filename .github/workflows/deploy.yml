@@ -25,12 +25,12 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Stage static site
-        # index.html runs the Python search code in the browser (Pyodide),
-        # so only the web page and the .py modules it loads are published.
+        # index.html runs the Python package in ai_search/ in the browser (Pyodide),
+        # so only the web page and that package are published.
         run: |
           mkdir -p _site
           cp index.html _site/
-          cp *.py _site/
+          cp -r ai_search _site/
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

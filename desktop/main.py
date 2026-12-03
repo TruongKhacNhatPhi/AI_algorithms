@@ -1,6 +1,6 @@
 print("DEBUG main.py: start", flush=True)
 import asyncio
-from ai_search_visualizer import App
+from desktop.visualizer import App
 
 
 async def main():
