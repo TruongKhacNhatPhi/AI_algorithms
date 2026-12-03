@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Search Algorithms — Visualizer</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%234338CA'/%3E%3Ccircle cx='12' cy='12' r='4' fill='%23FAF8F4'/%3E%3Ccircle cx='28' cy='28' r='4' fill='%23FAF8F4'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --page:#EDE8DF; --card:#FAF8F4; --surface:#F1EDE4; --arena:#E6E0D4;
+    --line:#DCD5C9; --line-dark:#C5BDB0; --text:#24221F; --muted:#6B655C;
+    --primary:#4338CA; --primary-soft:#E8E6F8;
+    --clean-bg:#E6F2EA; --clean-border:#9FD1AF; --clean-text:#1C5E37;
+    --dirty-bg:#F8EAD8; --dirty-border:#E5B887; --dirty-text:#9A3412;
+    --ucs:#0F766E;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--page);color:var(--text);
+       font:14px/1.4 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+  .wrap{max-width:1280px;margin:0 auto;padding:16px 24px 32px}
+  h1,h2{margin:0}
+  h2{font-size:15px}
+
+  /* ---------- header ---------- */
+  header{display:flex;align-items:center;gap:16px;flex-wrap:wrap;
+         padding-bottom:14px;border-bottom:1px solid var(--line)}
+  .logo{width:40px;height:40px;border-radius:10px;background:var(--primary);
+        display:grid;place-items:center;flex:none}
+  .brand h1{font-size:21px}
+  .brand p{margin:2px 0 0;color:var(--muted);font-size:13px}
+  .algo-pill{margin-left:auto;padding:6px 12px;border-radius:16px;font-size:11px;font-weight:700;
+             color:var(--ac,var(--primary));background:var(--acs,var(--primary-soft));
+             border:1px solid var(--ac,var(--primary))}
+
+  /* ---------- controls ---------- */
+  .btn{font:inherit;font-size:13px;cursor:pointer;color:var(--text);background:var(--surface);
+       border:1px solid var(--line);border-radius:8px;padding:5px 10px;line-height:1.2}
+  .btn:hover:not(:disabled){filter:brightness(.96)}
+  .btn.on{background:var(--card);color:var(--primary);border-color:var(--line-dark);font-weight:700}
+  .btn.primary{background:var(--primary);color:var(--card);border-color:transparent;font-weight:700}
+  .btn.small{font-size:11px;font-weight:700;padding:3px 8px}
+  .btn:disabled{opacity:.45;cursor:default}
+  .btn.st-dirty{background:var(--dirty-bg);color:var(--dirty-text);border-color:var(--dirty-border)}
+  .btn.st-clean{background:var(--clean-bg);color:var(--clean-text);border-color:var(--clean-border)}
+  .seg{display:inline-flex;align-items:center;gap:4px;background:var(--surface);
+       border:1px solid var(--line);border-radius:10px;padding:3px}
+  .seg .btn{border-color:transparent;background:transparent}
+  .seg .btn.on{background:var(--card);border-color:var(--line)}
+  .lbl{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--muted);text-transform:uppercase}
+  .valid{font-size:11px;font-weight:700;padding:4px 10px;border-radius:12px}
+  .valid.ok{background:var(--clean-bg);color:var(--clean-text)}
+  .valid.bad{background:var(--dirty-bg);color:var(--dirty-text)}
+  .dls-box{display:inline-flex;align-items:center;gap:6px}
+  .dls-box.on .lbl{color:var(--primary)}
+  .dls-val{min-width:30px;text-align:center;font-weight:700}
+
+  /* ---------- layout ---------- */
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;margin-top:16px}
+  @media (max-width:980px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+  .head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+  .toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+           padding-bottom:12px;border-bottom:1px solid var(--line)}
+  .setup{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+
+  /* ---------- arena ---------- */
+  #arena{width:100%;height:auto;display:block;border-radius:12px;margin-top:12px}
+  #arena text{font-family:"Segoe UI",system-ui,sans-serif}
+  .caption{margin-top:10px;background:var(--surface);border:1px solid var(--line);border-radius:8px;
+           padding:9px 12px;text-align:center;font-weight:500;min-height:38px}
+  .glide{transition:transform .35s ease}
+
+  /* vacuum */
+  .room{stroke-width:2;fill:var(--clean-bg);stroke:var(--clean-border)}
+  .room.dirty{fill:var(--dirty-bg);stroke:var(--dirty-border)}
+  .rtitle{font-size:15px;font-weight:700;fill:var(--text);dominant-baseline:central}
+  .badge-bg{fill:#D2EBDA}
+  .badge-bg.dirty{fill:#F4D8BA}
+  .badge-tx{font-size:11px;font-weight:700;text-anchor:middle;dominant-baseline:central;fill:var(--clean-text)}
+  .badge-tx.dirty{fill:var(--dirty-text)}
+  .dust{fill:#C26120}
+
+  /* puzzle */
+  .tray{fill:#D8D1C4;stroke:var(--line-dark);stroke-width:1}
+  .cell{fill:#EEEAE0;stroke:#C8C0B2;stroke-width:1}
+  .tile{transition:transform .3s ease}
+  .tile .lip{fill:#CFC7B8}
+  .tile .face{fill:#FFFDF9;stroke:var(--line-dark);stroke-width:2}
+  .tile .tile-txt{font-size:28px;font-weight:700;fill:var(--text);text-anchor:middle;dominant-baseline:central}
+  .tile .dot{fill:var(--clean-text);display:none}
+  .tile.locked .lip{fill:#95C9A6}
+  .tile.locked .face{fill:#DFF0E4;stroke:var(--clean-border)}
+  .tile.locked .tile-txt{fill:var(--clean-text)}
+  .tile.locked .dot{display:block}
+  .tile.moved .lip{fill:#A5B4FC}
+  .tile.moved .face{fill:#ECEAFA;stroke:#818CF8}
+  .tile.moved .tile-txt{fill:var(--primary)}
+
+  /* graph */
+  .edge{stroke:var(--line-dark);stroke-width:2;stroke-linecap:round}
+  .edge.on{stroke:var(--ac);stroke-width:5}
+  .wbg{fill:var(--card);stroke:var(--line-dark);stroke-width:1}
+  .wbg.on{fill:var(--acs);stroke:var(--ac)}
+  .wtx{font-size:11px;font-weight:700;text-anchor:middle;dominant-baseline:central;fill:var(--text)}
+  .wtx.on{fill:var(--ac)}
+  .halo{fill:var(--acs);stroke:var(--ac);stroke-width:2}
+  .node .shadow{fill:#C8C1B4}
+  .node .body{fill:var(--card);stroke:var(--line-dark);stroke-width:2}
+  .node .nlabel{font-size:13px;font-weight:700;text-anchor:middle;dominant-baseline:central;fill:var(--text)}
+  .node.vis .body{fill:var(--acs);stroke:var(--ac)}
+  .node.vis .nlabel{fill:var(--ac)}
+  .node.goal .body{fill:var(--clean-bg);stroke:var(--clean-border)}
+  .node.goal .nlabel{fill:var(--clean-text)}
+  .node.cur .body{fill:var(--ac);stroke:var(--ac)}
+  .node.cur .nlabel{fill:var(--card)}
+  .tag{font-size:11px;font-weight:700;text-anchor:middle}
+  .tag.start{fill:var(--primary)}
+  .tag.goal{fill:var(--clean-text)}
+
+  /* ---------- playback ---------- */
+  .pb{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .pb .btn.play{width:76px}
+  .counter{font-weight:700;color:var(--muted);min-width:70px;padding:0 6px}
+  .sp{flex:1}
+  #scrub{width:100%;margin:10px 0 0;accent-color:var(--primary)}
+  .sub{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:10px}
+
+  /* ---------- metrics & history ---------- */
+  .pill{border-radius:12px;padding:3px 10px;font-size:11px;font-weight:700}
+  .pill.ok{background:var(--clean-bg);color:var(--clean-text)}
+  .pill.bad{background:var(--dirty-bg);color:var(--dirty-text)}
+  .pill.idle{background:var(--surface);color:var(--muted)}
+  .metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .metric{background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:8px 10px}
+  .metric .k{font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase}
+  .metric .v{font-size:16px;font-weight:700;margin-top:4px}
+  .h2{margin:18px 0 8px}
+  .hist{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:6px;min-height:280px}
+  .hi{padding:6px 8px;border-radius:6px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hi.cur{background:var(--card);border:1px solid var(--line);color:var(--primary);font-weight:600}
+
+  /* ---------- comparison table ---------- */
+  .cmp{margin-top:16px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{font-size:11px;text-align:left;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;
+     background:var(--surface);padding:7px 8px}
+  td{padding:8px;border-top:1px solid var(--line)}
+  tbody tr{cursor:pointer}
+  tbody tr:hover td{background:var(--surface)}
+  tbody tr.sel td{background:var(--acs)}
+  td.muted{color:var(--muted)}
+  .bar{margin-top:14px;color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="logo">
+      <svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="#FAF8F4" stroke-width="2">
+        <circle cx="13" cy="6" r="3"/><circle cx="6" cy="20" r="3"/><circle cx="20" cy="20" r="3"/>
+        <path d="M12 9 L8 17 M14 9 L18 17"/>
+      </svg>
+    </div>
+    <div class="brand">
+      <h1>AI Search Algorithms</h1>
+      <p>Unified Interactive Problem &amp; Algorithm Visualizer</p>
+    </div>
+    <div id="tabs" class="seg"></div>
+    <div id="algo-pill" class="algo-pill"></div>
+  </header>
+
+  <div class="grid">
+    <section class="card">
+      <div class="toolbar">
+        <span class="lbl">Algo</span>
+        <div id="algo-btns" class="seg"></div>
+        <div id="setup" class="setup"></div>
+        <button id="run" class="btn primary" style="margin-left:auto">Run &amp; Play</button>
+      </div>
+
+      <svg id="arena" viewBox="0 0 816 336" role="img" aria-label="Problem arena"></svg>
+      <div id="caption" class="caption">Loading Python runtime…</div>
+
+      <div class="pb">
+        <button id="b-first" class="btn" title="Go to first step">&laquo;</button>
+        <button id="b-prev" class="btn" title="Previous step (←)">&lsaquo;</button>
+        <button id="b-play" class="btn primary play" title="Play / pause (Space)">Play</button>
+        <button id="b-next" class="btn" title="Next step (→)">&rsaquo;</button>
+        <button id="b-last" class="btn" title="Go to last step">&raquo;</button>
+        <span id="counter" class="counter">—</span>
+      </div>
+      <input id="scrub" type="range" min="0" max="0" value="0" aria-label="Scrub steps">
+
+      <div class="sub">
+        <span class="lbl">Speed</span>
+        <div id="speeds" class="seg"></div>
+
+        <div id="dls-box" class="dls-box">
+          <span class="lbl">DLS limit</span>
+          <button id="dls-dec" class="btn small">-</button>
+          <span id="dls-val" class="dls-val">3</span>
+          <button id="dls-inc" class="btn small">+</button>
+        </div>
+
+        <div class="seg" style="margin-left:auto">
+          <button id="m-sol" class="btn">Solution Path</button>
+          <button id="m-search" class="btn">Search Trace</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="card">
+      <div class="head">
+        <h2>Execution Metrics</h2>
+        <span id="status" class="pill idle">Ready</span>
+      </div>
+      <div id="metrics" class="metrics"></div>
+      <h2 class="h2">Step History</h2>
+      <div id="history" class="hist"></div>
+    </aside>
+  </div>
+
+  <section class="card cmp">
+    <div class="head">
+      <h2>Algorithm Performance Comparison (click a row to load)</h2>
+      <button id="refresh" class="btn small">Refresh</button>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Algorithm</th><th>Data Structure</th><th>Found</th><th>Steps</th><th>Total Cost</th>
+          <th>Expanded</th><th>Generated</th><th>Max Frontier</th><th>Runtime</th>
+        </tr>
+      </thead>
+      <tbody id="cmp"></tbody>
+    </table>
+  </section>
+
+  <p id="bar" class="bar">Loading Python runtime (Pyodide)…</p>
+</div>
+
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+<script>
+/* ==================================================================
+   Giao diện: HTML/CSS/JS. Thuật toán: Python (problems.py, bfs.py,
+   dfs.py, dls.py, ucs.py) chạy trong trình duyệt nhờ Pyodide, thông
+   qua cầu nối web_bridge.py. Không cần server Python.
+   ================================================================== */
+
+const PY_FILES = ['problems.py', 'bfs.py', 'dfs.py', 'dls.py', 'ucs.py', 'web_bridge.py'];
+const ALGO_STYLE = {
+  BFS: { accent: '#4338CA', soft: '#E8E6F8' },
+  DFS: { accent: '#C2410C', soft: '#FAE8DF' },
+  UCS: { accent: '#0F766E', soft: '#DEF5F2' },
+  DLS: { accent: '#7E22CE', soft: '#F3E8FF' },
+};
+const SPEEDS = [[800, '0.5x'], [420, '1x'], [200, '2x'], [80, '4x']];
+const PUZZLE_CELL = 94;   // khoảng cách ô 8-puzzle trong SVG (86 + 8)
+const PUZZLE_X = 271, PUZZLE_Y = 31;
+const VAC_CENTER = { A: 208, B: 608 }, VAC_Y = 168;
+
+const S = {
+  runner: null, info: null,
+  problem: 'graph', algo: 'UCS', dls: 3, preset: 'classic',
+  vac: ['A', 'Dirty', 'Dirty'], puz: null,
+  data: null, mode: 'search', frames: [], idx: 0,
+  playing: false, speed: 420, timer: null,
+  arenaKey: '', refs: {},
+};
+
+const $ = (id) => document.getElementById(id);
+const fmt = (n) => Number(n).toLocaleString('en-US');
+const statusClass = (v) => 'btn ' + (v === 'Dirty' ? 'st-dirty' : 'st-clean');
+
+function el(tag, attrs = {}, ...kids) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === false || v == null) continue;
+    if (k === 'class') node.className = v;
+    else if (k === 'style') {
+      if (typeof v === 'string') node.setAttribute('style', v);
+      else Object.assign(node.style, v);
+    }
+    else if (k.startsWith('on')) node.addEventListener(k.slice(2), v);
+    else node.setAttribute(k, v);
+  }
+  node.append(...kids.flat().filter((c) => c != null && c !== false)
+    .map((c) => (c instanceof globalThis.Node ? c : document.createTextNode(String(c)))));
+  return node;
+}
+
+/* ---------- Python bridge ---------- */
+function call(fn, args = {}) {
+  return JSON.parse(S.runner.dispatch(JSON.stringify({ fn, args })));
+}
+
+async function boot() {
+  try {
+    setBar('Loading Python runtime (Pyodide)… the first load can take a few seconds.');
+    const py = await loadPyodide({ indexURL: 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/' });
+
+    const sources = await Promise.all(PY_FILES.map(async (f) => {
+      const res = await fetch(f, { cache: 'no-cache' });
+      if (!res.ok) throw new Error(`Cannot load ${f} (HTTP ${res.status})`);
+      return res.text();
+    }));
+    PY_FILES.forEach((f, i) => py.FS.writeFile('/home/pyodide/' + f, sources[i]));
+    py.runPython("import sys\nsys.path.insert(0, '/home/pyodide')");
+    S.runner = py.pyimport('web_bridge');
+
+    S.info = call('info');
+    S.puz = S.info.puzzle_default.slice();
+    wirePlayback();
+    S.speed = 420;
+    $('speeds').replaceChildren(...SPEEDS.map(([ms, lbl]) => el('button', {
+      class: 'btn small', 'data-ms': ms,
+      onclick: () => { S.speed = ms; if (S.playing) startTimer(); renderPlayback(); },
+    }, lbl)));
+
+    analyze();
+    setBar('Ready. Python (Pyodide) is running in your browser — no server needed.');
+  } catch (err) {
+    console.error(err);
+    setBar('Error: ' + err.message + '. Serve this folder over HTTP (e.g. `python -m http.server`) or open it on GitHub Pages.');
+  }
+}
+
+function setBar(text) { $('bar').textContent = text; }
+
+/* ---------- state transitions ---------- */
+function startState() {
+  if (S.problem === 'vacuum') return S.vac;
+  if (S.problem === 'puzzle8') return S.puz;
+  return null;   // graph start comes from the preset on the Python side
+}
+
+function defaultState() {
+  if (S.problem === 'vacuum') return S.vac;
+  if (S.problem === 'puzzle8') return S.puz;
+  return S.info.graph_presets[S.preset].start;
+}
+
+function analyze(autoPlay = false) {
+  stopPlay();
+  S.data = call('analyze', {
+    problem_id: S.problem, algo_id: S.algo, start: startState(),
+    dls_limit: S.dls, preset: S.preset,
+  });
+  S.mode = S.data.result.found ? 'solution' : 'search';
+  S.idx = 0;
+  S.frames = S.data.frames[S.mode];
+  if (autoPlay && S.frames.length > 1) {
+    S.playing = true;
+    startTimer();
+  }
+  render();
+}
+
+function setProblem(id) { if (S.problem !== id) { S.problem = id; analyze(); } }
+function setAlgo(id) { S.algo = id; analyze(); }
+function setPreset(key) { S.preset = key; analyze(); }
+function setDls(delta) { S.dls = Math.max(0, Math.min(50, S.dls + delta)); analyze(); }
+
+function setMode(m) {
+  if (!S.data || (m === 'solution' && !S.data.result.found)) return;
+  stopPlay();
+  S.mode = m;
+  S.idx = 0;
+  S.frames = S.data.frames[m];
+  render();
+}
+
+function go(i) {
+  if (!S.frames.length) return;
+  stopPlay();
+  S.idx = Math.max(0, Math.min(S.frames.length - 1, i));
+  render();
+}
+
+function togglePlay() {
+  if (S.frames.length <= 1) return;
+  if (S.playing) {
+    stopPlay();
+  } else {
+    if (S.idx >= S.frames.length - 1) S.idx = 0;
+    S.playing = true;
+    startTimer();
+  }
+  render();
+}
+
+function startTimer() {
+  clearInterval(S.timer);
+  S.timer = setInterval(() => {
+    if (S.idx < S.frames.length - 1) {
+      S.idx++;
+      render();
+    } else {
+      stopPlay();
+      render();
+    }
+  }, S.speed);
+}
+
+function stopPlay() {
+  S.playing = false;
+  clearInterval(S.timer);
+  S.timer = null;
+}
+
+/* ---------- rendering ---------- */
+function render() {
+  if (!S.data) return;
+  renderTabs();
+  renderAlgo();
+  renderSetup();
+  const frame = S.frames[S.idx] || { state: defaultState(), action: null, hl: -1, label: 'Ready.' };
+  renderArena(frame);
+  renderPlayback();
+  renderMetrics();
+  renderHistory();
+  renderCompare();
+}
+
+function renderTabs() {
+  $('tabs').replaceChildren(...S.info.problems.map((p) => el('button', {
+    class: 'btn' + (p.id === S.problem ? ' on' : ''),
+    onclick: () => setProblem(p.id),
+  }, p.name)));
+}
+
+function renderAlgo() {
+  const a = S.info.algorithms.find((x) => x.id === S.algo);
+  const st = ALGO_STYLE[S.algo];
+  const pill = $('algo-pill');
+  pill.textContent = a.badge;
+  pill.style.setProperty('--ac', st.accent);
+  pill.style.setProperty('--acs', st.soft);
+  $('algo-btns').replaceChildren(...S.info.algorithms.map((x) => el('button', {
+    class: 'btn' + (x.id === S.algo ? ' on' : ''),
+    style: { color: x.id === S.algo ? ALGO_STYLE[x.id].accent : '' },
+    onclick: () => setAlgo(x.id),
+  }, x.id)));
+  $('dls-box').classList.toggle('on', S.algo === 'DLS');
+}
+
+function renderSetup() {
+  const kids = [];
+  if (S.problem === 'vacuum') {
+    const [pos, a, b] = S.vac;
+    kids.push(el('span', { class: 'lbl' }, 'Setup'));
+    kids.push(el('button', {
+      class: 'btn', onclick: () => { S.vac = [pos === 'A' ? 'B' : 'A', a, b]; analyze(); },
+    }, `Robot: ${pos}`));
+    kids.push(el('button', {
+      class: statusClass(a), onclick: () => { S.vac = [pos, a === 'Dirty' ? 'Clean' : 'Dirty', b]; analyze(); },
+    }, `Room A: ${a}`));
+    kids.push(el('button', {
+      class: statusClass(b), onclick: () => { S.vac = [pos, a, b === 'Dirty' ? 'Clean' : 'Dirty']; analyze(); },
+    }, `Room B: ${b}`));
+  } else if (S.problem === 'puzzle8') {
+    const inv = S.data.inversions;
+    const ok = inv % 2 === 0;
+    kids.push(el('span', { class: 'lbl' }, 'Presets'));
+    kids.push(el('button', { class: 'btn', onclick: () => { S.puz = S.info.puzzle_default.slice(); analyze(); } }, '2 Steps'));
+    kids.push(el('button', { class: 'btn', onclick: () => { S.puz = call('shuffle', { moves: 6 }); analyze(); } }, '6 Steps'));
+    kids.push(el('button', { class: 'btn', onclick: () => { S.puz = call('shuffle', { moves: 24 }); analyze(); } }, 'Shuffle'));
+    kids.push(el('span', { class: 'valid ' + (ok ? 'ok' : 'bad') }, ok ? `Valid (${inv})` : `Unsolvable (${inv})`));
+  } else {
+    kids.push(el('span', { class: 'lbl' }, 'Graph map'));
+    for (const [key, p] of Object.entries(S.info.graph_presets)) {
+      kids.push(el('button', {
+        class: 'btn' + (key === S.preset ? ' on' : ''), onclick: () => setPreset(key),
+      }, p.name));
+    }
+  }
+  $('setup').replaceChildren(...kids);
+}
+
+/* ---------- arena (SVG) ---------- */
+function renderArena(frame) {
+  const svg = $('arena');
+  const key = S.problem + (S.problem === 'graph' ? ':' + S.preset : '');
+  if (S.arenaKey !== key) {
+    S.arenaKey = key;
+    if (S.problem === 'vacuum') buildVacuum(svg);
+    else if (S.problem === 'puzzle8') buildPuzzle(svg);
+    else buildGraph(svg, S.info.graph_presets[S.preset]);
+  }
+  const st = ALGO_STYLE[S.algo];
+  svg.style.setProperty('--ac', st.accent);
+  svg.style.setProperty('--acs', st.soft);
+
+  if (S.problem === 'vacuum') updateVacuum(frame);
+  else if (S.problem === 'puzzle8') updatePuzzle(frame);
+  else updateGraph(frame, S.info.graph_presets[S.preset]);
+
+  $('caption').textContent = frame.label;
+}
+
+/* vacuum */
+function roomSvg(L, x) {
+  const dust = [[90, 110], [260, 195], [110, 225], [245, 95]]
+    .map(([ox, oy]) => `<circle class="dust" cx="${x + ox}" cy="${22 + oy}" r="5"/>`).join('');
+  return `
+    <rect id="room${L}" class="room" x="${x}" y="22" width="368" height="290" rx="14"/>
+    <g id="dust${L}">${dust}</g>
+    <text class="rtitle" x="${x + 18}" y="50">Room ${L}</text>
+    <rect id="badge${L}" class="badge-bg" x="${x + 280}" y="36" width="70" height="24" rx="12"/>
+    <text id="badgetx${L}" class="badge-tx" x="${x + 315}" y="48">Clean</text>`;
+}
+
+function buildVacuum(svg) {
+  const vortex = [0, 1, 2, 3, 4, 5].map((i) => {
+    const a = i * Math.PI / 3;
+    return `<circle cx="${(Math.cos(a) * 56).toFixed(1)}" cy="${(Math.sin(a) * 56).toFixed(1)}" r="4" fill="#4338CA"/>`;
+  }).join('');
+  svg.innerHTML = `
+    <rect x="0" y="0" width="816" height="336" rx="12" fill="#E6E0D4"/>
+    ${roomSvg('A', 24)}
+    ${roomSvg('B', 424)}
+    <g id="robot" class="glide">
+      <g id="vortex" style="display:none">
+        <g><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="1.2s" repeatCount="indefinite"/>${vortex}</g>
+      </g>
+      <circle cy="6" r="44" fill="#CDC6B8"/>
+      <circle r="43" fill="#32302D"/>
+      <circle r="35" fill="#FAF8F4"/>
+      <path d="M 30.7 16.8 A 35 35 0 0 1 -30.8 16.6" fill="none" stroke="#4338CA" stroke-width="4" stroke-linecap="round"/>
+      <circle r="14" fill="#E8E6F8" stroke="#4338CA" stroke-width="2"/>
+      <circle r="5" fill="#4338CA"/>
+    </g>`;
+}
+
+function updateVacuum(frame) {
+  const st = frame.state;
+  ['A', 'B'].forEach((L, k) => {
+    const status = st[k + 1];
+    const dirty = status === 'Dirty';
+    $('room' + L).setAttribute('class', 'room' + (dirty ? ' dirty' : ''));
+    $('badge' + L).setAttribute('class', 'badge-bg' + (dirty ? ' dirty' : ''));
+    const tx = $('badgetx' + L);
+    tx.textContent = status;
+    tx.setAttribute('class', 'badge-tx' + (dirty ? ' dirty' : ''));
+    $('dust' + L).style.display = dirty ? '' : 'none';
+  });
+  $('robot').style.transform = `translate(${VAC_CENTER[st[0]]}px, ${VAC_Y}px)`;
+  $('vortex').style.display = frame.action === 'Suck' ? '' : 'none';
+}
+
+/* 8-puzzle */
+function buildPuzzle(svg) {
+  let cells = '', tiles = '';
+  for (let r = 0; r < 3; r++) {
+    for (let c = 0; c < 3; c++) {
+      cells += `<rect class="cell" x="${PUZZLE_X + c * PUZZLE_CELL}" y="${PUZZLE_Y + r * PUZZLE_CELL}" width="86" height="86" rx="10"/>`;
+    }
+  }
+  for (let v = 1; v <= 8; v++) {
+    tiles += `<g id="tile${v}" class="tile">
+      <rect class="lip" y="3" width="86" height="86" rx="10"/>
+      <rect class="face" width="86" height="86" rx="10"/>
+      <text class="tile-txt" x="43" y="43">${v}</text>
+      <circle class="dot" cx="76" cy="10" r="3.5"/></g>`;
+  }
+  svg.innerHTML = `
+    <rect x="0" y="0" width="816" height="336" rx="12" fill="#E6E0D4"/>
+    <rect class="tray" x="259" y="19" width="298" height="298" rx="16"/>
+    ${cells}${tiles}`;
+}
+
+function updatePuzzle(frame) {
+  const goal = S.info.puzzle_goal;
+  frame.state.forEach((v, i) => {
+    if (!v) return;
+    const r = Math.floor(i / 3), c = i % 3;
+    const t = $('tile' + v);
+    t.style.transform = `translate(${PUZZLE_X + c * PUZZLE_CELL}px, ${PUZZLE_Y + r * PUZZLE_CELL}px)`;
+    t.setAttribute('class', 'tile' + (v === goal[i] ? ' locked' : '') + (i === frame.hl ? ' moved' : ''));
+  });
+}
+
+/* weighted graph */
+function buildGraph(svg, g) {
+  const P = ([nx, ny]) => [56 + nx * 704, 38 + ny * 260];
+  let lines = '', badges = '';
+  g.edges.forEach(([u, v, w]) => {
+    const [x1, y1] = P(g.pos[u]);
+    const [x2, y2] = P(g.pos[v]);
+    const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+    lines += `<line class="edge" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
+    badges += `<rect class="wbg" x="${mx - 14}" y="${my - 11}" width="28" height="22" rx="6"/>`
+            + `<text class="wtx" x="${mx}" y="${my}">${w}</text>`;
+  });
+  const nodes = Object.keys(g.pos).map((n) => {
+    const [x, y] = P(g.pos[n]);
+    const tag = n === g.start ? '<text class="tag start" y="-32">START</text>'
+              : n === g.goal ? '<text class="tag goal" y="-32">GOAL</text>' : '';
+    return `<g class="node" data-n="${n}" transform="translate(${x} ${y})">
+      <circle class="shadow" cy="3" r="23"/><circle class="body" r="23"/>
+      <text class="nlabel">${n.slice(0, 4)}</text>${tag}</g>`;
+  }).join('');
+  svg.innerHTML = `
+    <rect x="0" y="0" width="816" height="336" rx="12" fill="#E6E0D4"/>
+    ${lines}${badges}
+    <g id="halo" class="glide"><circle class="halo" r="30"/></g>
+    ${nodes}`;
+  S.refs = {
+    edges: [...svg.querySelectorAll('line.edge')],
+    wbg: [...svg.querySelectorAll('rect.wbg')],
+    wtx: [...svg.querySelectorAll('text.wtx')],
+    nodes: [...svg.querySelectorAll('g.node')],
+    halo: svg.querySelector('#halo'),
+    P,
+  };
+}
+
+function updateGraph(frame, g) {
+  const { edges, wbg, wtx, nodes, halo, P } = S.refs;
+  const st = frame.state;
+  const path = S.data.result.path;
+  const solved = S.mode === 'solution' && S.data.result.found;
+
+  const activeEdges = new Set();
+  if (solved) {
+    for (let i = 0; i < Math.min(S.idx, path.length - 1); i++) {
+      activeEdges.add(path[i] + '|' + path[i + 1]);
+      activeEdges.add(path[i + 1] + '|' + path[i]);
+    }
+  }
+  const visited = new Set();
+  if (S.mode === 'search') {
+    for (let k = 0; k <= S.idx && k < S.frames.length; k++) visited.add(S.frames[k].state);
+  } else if (solved) {
+    for (let k = 0; k <= Math.min(S.idx, path.length - 1); k++) visited.add(path[k]);
+  }
+
+  g.edges.forEach(([u, v], i) => {
+    const on = activeEdges.has(u + '|' + v);
+    edges[i].classList.toggle('on', on);
+    wbg[i].classList.toggle('on', on);
+    wtx[i].classList.toggle('on', on);
+  });
+
+  nodes.forEach((node) => {
+    const n = node.dataset.n;
+    const cls = n === st ? 'cur' : n === g.goal ? 'goal' : visited.has(n) ? 'vis' : '';
+    node.setAttribute('class', 'node' + (cls ? ' ' + cls : ''));
+  });
+
+  if (g.pos[st]) {
+    const [x, y] = P(g.pos[st]);
+    halo.style.transform = `translate(${x}px, ${y}px)`;
+  }
+}
+
+/* ---------- playback ---------- */
+function wirePlayback() {
+  $('b-first').onclick = () => go(0);
+  $('b-prev').onclick = () => go(S.idx - 1);
+  $('b-play').onclick = togglePlay;
+  $('b-next').onclick = () => go(S.idx + 1);
+  $('b-last').onclick = () => go(S.frames.length - 1);
+  $('scrub').oninput = (e) => go(Number(e.target.value));
+  $('dls-dec').onclick = () => setDls(-1);
+  $('dls-inc').onclick = () => setDls(1);
+  $('m-sol').onclick = () => setMode('solution');
+  $('m-search').onclick = () => setMode('search');
+  $('run').onclick = () => analyze(true);
+  $('refresh').onclick = () => analyze();
+
+  document.addEventListener('keydown', (e) => {
+    if (!S.data) return;
+    if (e.target.tagName === 'INPUT' && e.target.type !== 'range') return;
+    if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
+    else if (e.key === 'ArrowRight') go(S.idx + 1);
+    else if (e.key === 'ArrowLeft') go(S.idx - 1);
+  });
+}
+
+function renderPlayback() {
+  const n = S.frames.length, i = S.idx;
+  const none = n <= 1;
+  $('counter').textContent = n ? `${i + 1} / ${n}` : '—';
+  $('b-play').textContent = S.playing ? 'Pause' : 'Play';
+  ['b-first', 'b-prev', 'b-next', 'b-last'].forEach((id) => { $(id).disabled = !n; });
+  $('b-play').disabled = none;
+  const sc = $('scrub');
+  sc.max = Math.max(0, n - 1);
+  sc.value = i;
+  sc.disabled = none;
+  document.querySelectorAll('#speeds button').forEach((b) => {
+    b.classList.toggle('on', Number(b.dataset.ms) === S.speed);
+  });
+  $('dls-val').textContent = S.dls;
+  $('m-sol').classList.toggle('on', S.mode === 'solution');
+  $('m-search').classList.toggle('on', S.mode === 'search');
+  $('m-sol').disabled = !S.data.result.found;
+}
+
+/* ---------- metrics, history, comparison ---------- */
+function renderMetrics() {
+  const r = S.data.result;
+  const [label, cls] = r.found ? ['Solved', 'ok']
+    : r.cutoff ? ['Cutoff', 'bad']
+    : r.aborted ? ['Aborted', 'bad']
+    : ['Failed', 'bad'];
+  const pill = $('status');
+  pill.textContent = label;
+  pill.className = 'pill ' + cls;
+
+  const items = [
+    ['Solution Steps', r.found ? fmt(r.actions.length) : '—', 'var(--primary)'],
+    ['Total Cost', r.cost == null ? '—' : fmt(r.cost), 'var(--ucs)'],
+    ['Expanded', fmt(r.expanded)],
+    ['Generated', fmt(r.generated)],
+    ['Max Frontier', fmt(r.max_frontier)],
+    ['Runtime', r.ms.toFixed(2) + ' ms'],
+  ];
+  $('metrics').replaceChildren(...items.map(([k, v, c]) =>
+    el('div', { class: 'metric' },
+      el('div', { class: 'k' }, k),
+      el('div', { class: 'v', style: { color: c || '' } }, v))));
+}
+
+function renderHistory() {
+  const box = $('history');
+  const n = S.frames.length;
+  if (!n) { box.replaceChildren(el('div', { class: 'hi' }, 'No steps')); return; }
+  const maxVis = 8;
+  const start = Math.max(0, Math.min(S.idx - 3, n - maxVis));
+  const items = [];
+  for (let k = start; k < Math.min(n, start + maxVis); k++) {
+    let txt = `${k + 1}. ${S.frames[k].label}`;
+    if (txt.length > 40) txt = txt.slice(0, 37) + '...';
+    items.push(el('div', { class: 'hi' + (k === S.idx ? ' cur' : '') }, txt));
+  }
+  box.replaceChildren(...items);
+}
+
+function renderCompare() {
+  $('cmp').replaceChildren(...S.data.rows.map((r) => {
+    const sel = r.id === S.algo;
+    const acc = ALGO_STYLE[r.id].accent;
+    const foundColor = r.found ? 'var(--clean-text)' : 'var(--dirty-text)';
+    return el('tr', {
+      class: sel ? 'sel' : '',
+      style: `--acs:${ALGO_STYLE[r.id].soft}`,
+      onclick: () => setAlgo(r.id),
+    },
+      el('td', { style: { color: sel ? acc : '', fontWeight: 700 } }, r.name),
+      el('td', { class: 'muted' }, r.structure),
+      el('td', { style: { color: foundColor, fontWeight: 700 } }, r.found ? 'Yes' : (r.cutoff ? 'Cutoff' : 'No')),
+      el('td', { style: { fontWeight: r.is_opt_steps ? 700 : 400, color: r.is_opt_steps ? 'var(--primary)' : '' } },
+        r.steps == null ? '—' : fmt(r.steps) + (r.is_opt_steps ? ' (Min)' : '')),
+      el('td', { style: { fontWeight: r.is_opt_cost ? 700 : 400, color: r.is_opt_cost ? 'var(--clean-text)' : '' } },
+        r.cost == null ? '—' : fmt(r.cost) + (r.is_opt_cost ? ' (Optimal)' : '')),
+      el('td', {}, fmt(r.expanded)),
+      el('td', {}, fmt(r.generated)),
+      el('td', {}, fmt(r.max_frontier)),
+      el('td', { class: 'muted' }, r.ms.toFixed(2) + ' ms'),
+    );
+  }));
+}
+
+boot();
+</script>
+</body>
+</html>
