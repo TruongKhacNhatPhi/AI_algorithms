@@ -16,13 +16,14 @@ import pygame
 
 from bfs import BFS
 from dfs import DFS
+from dls import DLS
 from problems import GRAPH_PRESETS, PROBLEMS, Puzzle8Problem, VacuumProblem, WeightedGraphProblem
 from ucs import UCS
 
 # ============================================================
 # 1. Theme & Color Palette (Warm Paper & Sage)
 # ============================================================
-W, H = 1280, 868
+W, H = 1280, 892
 FPS = 60
 
 BG_PAGE = (237, 232, 223)
@@ -43,6 +44,9 @@ DFS_SOFT = (250, 232, 223)
 
 UCS_ACCENT = (15, 118, 110)
 UCS_SOFT = (222, 245, 242)
+
+DLS_ACCENT = (126, 34, 206)
+DLS_SOFT = (243, 232, 255)
 
 CLEAN_BG = (230, 242, 234)
 CLEAN_BORDER = (159, 209, 175)
@@ -97,6 +101,17 @@ ALGORITHMS = {
         "soft": UCS_SOFT,
         "run": UCS,
     },
+    "DLS": {
+        "id": "DLS",
+        "name": "Depth-Limited Search",
+        "short": "DLS",
+        "category": "Uninformed",
+        "structure": "Stack (Limited)",
+        "badge": "DLS · Depth-Limited Search",
+        "accent": DLS_ACCENT,
+        "soft": DLS_SOFT,
+        "run": DLS,
+    },
 }
 
 
@@ -147,6 +162,7 @@ class App:
 
         self.problem_id = "graph"
         self.algo_id = "UCS"
+        self.dls_limit = 3
         self.starts = {
             "vacuum": VacuumProblem.default_start,
             "puzzle8": Puzzle8Problem.default_start,
@@ -206,12 +222,13 @@ class App:
             frames = []
             for k, t in enumerate(r["trace"]):
                 cost_part = f" · Cost: {t['cost']}" if "cost" in t else ""
+                cut_part = " [CUTOFF]" if t.get("cutoff") else ""
                 frames.append({
                     "state": t["state"],
                     "action": t["action"],
                     "hl": -1,
                     "cost": t.get("cost"),
-                    "label": f"Expanding #{k + 1} ({t['state'] if self.problem_id == 'graph' else 'Depth ' + str(t['depth'])}) · {ds}: {t['frontier_size']}{cost_part}",
+                    "label": f"Expanding #{k + 1} ({t['state'] if self.problem_id == 'graph' else 'Depth ' + str(t['depth'])}) · {ds}: {t['frontier_size']}{cost_part}{cut_part}",
                 })
             if r["found"] and self.problem_id != "graph":
                 frames.append({
@@ -222,11 +239,17 @@ class App:
                 })
             elif not r["found"]:
                 last_s = r["trace"][-1]["state"] if r["trace"] else self.cur_start()
+                if r.get("cutoff"):
+                    fail_lbl = f"Cutoff: Reached depth limit (L = {r.get('limit')}). Increase limit."
+                elif r["aborted"]:
+                    fail_lbl = "Stopped: Limit reached."
+                else:
+                    fail_lbl = "No solution exists."
                 frames.append({
                     "state": last_s,
                     "action": None,
                     "hl": -1,
-                    "label": "Stopped: Limit reached." if r["aborted"] else "No solution exists.",
+                    "label": fail_lbl,
                 })
             return frames
 
@@ -247,12 +270,17 @@ class App:
             frames.append({"state": s, "action": act, "hl": hl, "cost": cum_cost, "label": lbl})
         return frames
 
+    def _exec_algo(self, algo, p, st):
+        if algo["id"] == "DLS":
+            return algo["run"](p, st, limit=self.dls_limit)
+        return algo["run"](p, st)
+
     def run_comparison(self):
         p = self.cur_problem()
         st = self.cur_start()
         rows = []
         for algo in ALGORITHMS.values():
-            res = algo["run"](p, st)
+            res = self._exec_algo(algo, p, st)
             cost = compute_path_cost(p, res)
             rows.append({"algo": algo, "res": res, "cost": cost})
         valid_steps = [len(x["res"]["actions"]) for x in rows if x["res"]["found"]]
@@ -267,13 +295,17 @@ class App:
     def run_search(self, auto_play=True):
         self.playing = False
         self.play_accum = 0.0
-        self.result = self.cur_algo()["run"](self.cur_problem(), self.cur_start())
+        self.result = self._exec_algo(self.cur_algo(), self.cur_problem(), self.cur_start())
         self.mode = "solution" if (self.result and self.result["found"]) else "search"
         self.idx = 0
         self.frames = self.build_frames()
         self.run_comparison()
         if auto_play and len(self.frames) > 1:
             self.playing = True
+
+    def change_dls_limit(self, delta):
+        self.dls_limit = max(0, min(50, self.dls_limit + delta))
+        self.run_search(auto_play=False)
 
     def select_problem(self, prob_id):
         if self.problem_id == prob_id:
@@ -394,11 +426,11 @@ class App:
         left_card = pygame.Rect(24, 82, 856, 578)
         draw_rounded_rect(s, left_card, CARD_BG, radius=14, border_color=BORDER)
 
-        s.blit(self.f_small.render("ALGORITHM", True, TEXT_MUTED), (44, 106))
-        algo_bg = pygame.Rect(126, 96, 202, 34)
+        s.blit(self.f_small.render("ALGO", True, TEXT_MUTED), (44, 106))
+        algo_bg = pygame.Rect(92, 96, 238, 34)
         draw_rounded_rect(s, algo_bg, SURFACE_SOFT, radius=8, border_color=BORDER)
         for idx, (aid, ainfo) in enumerate(ALGORITHMS.items()):
-            r = pygame.Rect(130 + idx * 65, 100, 62, 26)
+            r = pygame.Rect(96 + idx * 58, 100, 55, 26)
             active = (self.algo_id == aid)
             draw_button(
                 s, r, ainfo["short"], self.f_btn,
@@ -536,6 +568,22 @@ class App:
             self.buttons.append((sr, lambda v=ms_val: setattr(self, "speed_ms", v)))
             sx += 48
 
+        # DLS Depth Limit Stepper
+        s.blit(self.f_small.render("DLS LIMIT", True, DLS_ACCENT if self.algo_id == "DLS" else TEXT_MUTED), (344, 628))
+        r_dls_dec = pygame.Rect(418, 622, 26, 26)
+        draw_button(s, r_dls_dec, "-", self.f_btn, SURFACE_SOFT, TEXT_MAIN, BORDER, r_dls_dec.collidepoint(mx, my), radius=6)
+        self.buttons.append((r_dls_dec, lambda: self.change_dls_limit(-1)))
+
+        lim_box = pygame.Rect(448, 622, 34, 26)
+        draw_rounded_rect(s, lim_box, DLS_SOFT if self.algo_id == "DLS" else SURFACE_SOFT, radius=6,
+                          border_color=DLS_ACCENT if self.algo_id == "DLS" else BORDER)
+        lim_txt = self.f_btn.render(str(self.dls_limit), True, DLS_ACCENT if self.algo_id == "DLS" else TEXT_MAIN)
+        s.blit(lim_txt, lim_txt.get_rect(center=lim_box.center))
+
+        r_dls_inc = pygame.Rect(486, 622, 26, 26)
+        draw_button(s, r_dls_inc, "+", self.f_btn, SURFACE_SOFT, TEXT_MAIN, BORDER, r_dls_inc.collidepoint(mx, my), radius=6)
+        self.buttons.append((r_dls_inc, lambda: self.change_dls_limit(1)))
+
         mode_bg = pygame.Rect(618, 620, 242, 30)
         draw_rounded_rect(s, mode_bg, SURFACE_SOFT, radius=8, border_color=BORDER)
         for idx, (m_id, m_lbl) in enumerate([("solution", "Solution Path"), ("search", "Search Trace")]):
@@ -556,9 +604,14 @@ class App:
 
         r = self.result
         if r:
-            status_lbl = "Solved" if r["found"] else ("Aborted" if r["aborted"] else "Failed")
-            st_bg = CLEAN_BG if r["found"] else DIRTY_BG
-            st_fg = CLEAN_TEXT if r["found"] else DIRTY_TEXT
+            if r["found"]:
+                status_lbl, st_bg, st_fg = "Solved", CLEAN_BG, CLEAN_TEXT
+            elif r.get("cutoff"):
+                status_lbl, st_bg, st_fg = "Cutoff", DIRTY_BG, DIRTY_TEXT
+            elif r["aborted"]:
+                status_lbl, st_bg, st_fg = "Aborted", DIRTY_BG, DIRTY_TEXT
+            else:
+                status_lbl, st_bg, st_fg = "Failed", DIRTY_BG, DIRTY_TEXT
         else:
             status_lbl, st_bg, st_fg = "Ready", SURFACE_SOFT, TEXT_MUTED
         st_rect = pygame.Rect(1176, 98, 62, 24)
@@ -599,8 +652,8 @@ class App:
                     txt = txt[:37] + "..."
                 s.blit(self.f_body.render(txt, True, PRIMARY if is_cur else TEXT_MUTED), (item_r.x + 8, item_r.y + 5))
 
-        # Bottom Comparison Benchmark Card (Fits 3 Algorithms cleanly)
-        comp_card = pygame.Rect(24, 676, W - 48, 174)
+        # Bottom Comparison Benchmark Card (Fits 4 Algorithms cleanly)
+        comp_card = pygame.Rect(24, 676, W - 48, 200)
         draw_rounded_rect(s, comp_card, CARD_BG, radius=14, border_color=BORDER)
         s.blit(self.f_h2.render("Algorithm Performance Comparison (Click a row to load)", True, TEXT_MAIN), (44, 688))
 
@@ -617,8 +670,8 @@ class App:
 
         self.compare_rects = []
         for r_i, row in enumerate(self.compare_rows):
-            ry = 748 + r_i * 31
-            row_rect = pygame.Rect(44, ry, W - 88, 27)
+            ry = 748 + r_i * 30
+            row_rect = pygame.Rect(44, ry, W - 88, 26)
             a = row["algo"]
             is_sel = (a["id"] == self.algo_id)
             if is_sel:
@@ -627,12 +680,15 @@ class App:
                 draw_rounded_rect(s, row_rect, SURFACE_SOFT, radius=6)
 
             res = row["res"]
+            found_txt = "Yes" if res["found"] else ("Cutoff" if res.get("cutoff") else "No")
+            found_col = CLEAN_TEXT if res["found"] else DIRTY_TEXT
+            ds_txt = f"Stack (L={self.dls_limit})" if a["id"] == "DLS" else a["structure"]
             steps_txt = f"{len(res['actions']):,}" + (" (Min)" if row["is_opt_steps"] else "") if res["found"] else "—"
             cost_txt = f"{row['cost']:,}" + (" (Optimal)" if row["is_opt_cost"] else "") if row["cost"] is not None else "—"
             vals = [
                 (a["name"], 44, a["accent"] if is_sel else TEXT_MAIN, True),
-                (a["structure"], 240, TEXT_MUTED, False),
-                ("Yes" if res["found"] else "No", 410, CLEAN_TEXT if res["found"] else DIRTY_TEXT, True),
+                (ds_txt, 240, TEXT_MUTED, False),
+                (found_txt, 410, found_col, True),
                 (steps_txt, 500, PRIMARY if row["is_opt_steps"] else TEXT_MAIN, row["is_opt_steps"]),
                 (cost_txt, 640, CLEAN_TEXT if row["is_opt_cost"] else TEXT_MAIN, row["is_opt_cost"]),
                 (f"{res['expanded']:,}", 780, TEXT_MAIN, False),
