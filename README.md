@@ -1,47 +1,108 @@
-# AI Search Algorithms — Visualizer
+# AI Search Algorithms — Interactive Visualizer
 
-Trực quan hóa các thuật toán tìm kiếm không có thông tin (BFS, DFS, UCS, DLS) trên ba bài toán: Vacuum Cleaner, 8-Puzzle và đồ thị có trọng số.
+An interactive visualizer for uninformed search algorithms — **BFS**, **DFS**, **UCS** and **DLS** — applied to three classic problems. Step through each algorithm's expansion order, compare them side by side, and see where they differ in optimality, memory use and completeness.
 
-## Cấu trúc thư mục
+**Live demo:** https://truongkhacnhatphi.github.io/AI_algorithms/
+
+The search logic is plain Python. The web interface is static HTML, and it runs the Python code directly in your browser with [Pyodide](https://pyodide.org), so no backend server is needed.
+
+---
+
+## Features
+
+- **Three problems**
+  - *Vacuum Cleaner* — two rooms, robot position and dirt are configurable.
+  - *8-Puzzle* — presets, random shuffles, and a solvability check.
+  - *Weighted Graph* — "Classic Trap" and "Romania Map" presets, with edge costs.
+- **Four algorithms** — BFS, DFS, UCS, DLS (with an adjustable depth limit).
+- **Two views** — *Solution Path* (the final route) and *Search Trace* (every node expanded).
+- **Playback controls** — step, play/pause, scrub, and four speeds. Keyboard: `Space` to play/pause, `←` / `→` to step.
+- **Metrics** — solution length, total path cost, nodes expanded and generated, maximum frontier size, and runtime.
+- **Comparison table** — all four algorithms on the current problem, with optimal values highlighted. Click a row to load that algorithm.
+
+## Algorithms
+
+| Algorithm | Frontier | Complete | Optimal | Time | Space |
+|-----------|----------|:--------:|:-------:|------|-------|
+| **BFS** — Breadth-First Search | Queue (FIFO) | Yes | Yes (unit costs) | O(b^d) | O(b^d) |
+| **DFS** — Depth-First Search | Stack (LIFO) | No (infinite spaces) | No | O(b^m) | O(bm) |
+| **UCS** — Uniform Cost Search | Priority queue | Yes | Yes | O(b^(1+⌊C\*/ε⌋)) | O(b^(1+⌊C\*/ε⌋)) |
+| **DLS** — Depth-Limited Search | Stack, depth-capped | No (if the solution is deeper than the limit) | No | O(b^l) | O(bl) |
+
+`b` = branching factor, `d` = depth of the shallowest goal, `m` = maximum depth, `l` = depth limit, `C\*` = optimal cost, `ε` = minimum step cost.
+
+## Project structure
 
 ```
 AI_algorithms/
-├── index.html                  # Giao diện web (chạy trên GitHub Pages)
-├── ai_search/                  # Package Python lõi, dùng chung cho web và desktop
+├── index.html                      # Web interface (GitHub Pages entry point)
+├── ai_search/                      # Core Python package, shared by web and desktop
 │   ├── algorithms/
 │   │   ├── bfs.py
 │   │   ├── dfs.py
 │   │   ├── dls.py
 │   │   └── ucs.py
-│   ├── problems.py             # Định nghĩa bài toán và đồ thị mẫu
-│   └── web_bridge.py           # Cầu nối JSON cho giao diện web
-├── desktop/                    # Giao diện pygame
-│   ├── main.py                 # Điểm vào của ứng dụng desktop
+│   ├── problems.py                 # Problem definitions and graph presets
+│   └── web_bridge.py               # JSON bridge used by the web interface
+├── desktop/                        # Desktop interface (pygame)
+│   ├── main.py                     # Entry point
 │   └── visualizer.py
-├── .github/workflows/deploy.yml  # Triển khai lên GitHub Pages
-├── requirements.txt            # Phụ thuộc cho bản desktop
+├── .github/workflows/deploy.yml    # Builds and deploys to GitHub Pages
+├── requirements.txt                # Desktop dependencies
 └── .gitignore
 ```
 
-## Chạy bản web (cục bộ)
+## Getting started
 
-Trình duyệt không tải được file `.py` qua `file://`, nên cần một HTTP server:
+### Web version (run locally)
+
+Browsers cannot load `.py` files over `file://`, so serve the folder over HTTP:
 
 ```bash
 python -m http.server 8000
 ```
 
-Mở `http://localhost:8000`. Python được chạy trong trình duyệt nhờ [Pyodide](https://pyodide.org), cần Internet để tải runtime lần đầu.
+Then open <http://localhost:8000>. The first load downloads the Pyodide runtime from a CDN, so an internet connection is required.
 
-## Chạy bản desktop
+### Desktop version
+
+Requires Python 3 with pygame (see `requirements.txt`).
 
 ```bash
 pip install -r requirements.txt
 python -m desktop.main
 ```
 
-Chạy từ thư mục gốc của dự án để Python tìm thấy package `ai_search`.
+Run the command from the repository root so that the `ai_search` package is found.
 
-## Triển khai
+## How it works
 
-Mỗi lần push lên `main`, workflow `deploy.yml` đóng gói `index.html` và `ai_search/` rồi đưa lên GitHub Pages. Trong Settings → Pages, chọn Source là **GitHub Actions**.
+```
+ Browser                                             
+ ┌──────────────────────────┐   JSON    ┌───────────────────────────┐
+ │ index.html               │ ────────▶ │ ai_search/web_bridge.py   │
+ │ UI, SVG arena, controls  │ ◀──────── │  ├─ algorithms/*.py       │
+ └──────────────────────────┘           │  └─ problems.py           │
+           Pyodide (Python → WASM)      └───────────────────────────┘
+```
+
+- `ai_search/algorithms/` and `ai_search/problems.py` contain the search code. They know nothing about the UI.
+- `web_bridge.py` runs a search and returns JSON: the result, frames for both views, and the comparison rows.
+- `index.html` renders the frames as an animated SVG and handles the controls.
+- `desktop/` uses the same package, drawn with pygame.
+
+## Deployment
+
+Every push to `main` runs `.github/workflows/deploy.yml`, which publishes `index.html` and `ai_search/` to GitHub Pages.
+
+To enable it on a fork: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+
+## Contributing
+
+1. Fork the repository and create a branch for your change.
+2. Keep the algorithm code in `ai_search/` free of UI dependencies.
+3. Open a pull request describing the change and how you tested it.
+
+## License
+
+No license has been specified yet.
