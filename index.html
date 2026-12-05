@@ -252,9 +252,12 @@ const PY_PACKAGE = 'ai_search';
 const PY_FILES = [
   'ai_search/__init__.py',
   'ai_search/algorithms/__init__.py',
+  'ai_search/algorithms/astar.py',
   'ai_search/algorithms/bfs.py',
   'ai_search/algorithms/dfs.py',
   'ai_search/algorithms/dls.py',
+  'ai_search/algorithms/greedy.py',
+  'ai_search/algorithms/ids.py',
   'ai_search/algorithms/ucs.py',
   'ai_search/problems.py',
   'ai_search/web_bridge.py',
@@ -264,6 +267,9 @@ const ALGO_STYLE = {
   DFS: { accent: '#C2410C', soft: '#FAE8DF' },
   UCS: { accent: '#0F766E', soft: '#DEF5F2' },
   DLS: { accent: '#7E22CE', soft: '#F3E8FF' },
+  IDS: { accent: '#0284C7', soft: '#E0F2FE' },
+  Greedy: { accent: '#B45309', soft: '#FEF3C7' },
+  'A*': { accent: '#059669', soft: '#D1FAE5' },
 };
 const SPEEDS = [[800, '0.5x'], [420, '1x'], [200, '2x'], [80, '4x']];
 const PUZZLE_CELL = 94;   // khoảng cách ô 8-puzzle trong SVG (86 + 8)

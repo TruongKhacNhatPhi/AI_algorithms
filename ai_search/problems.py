@@ -33,6 +33,11 @@ class VacuumProblem:
         return 1
 
     @staticmethod
+    def heuristic(s):
+        # Each dirty room needs at least one Suck action (admissible).
+        return (1 if s[1] == "Dirty" else 0) + (1 if s[2] == "Dirty" else 0)
+
+    @staticmethod
     def format_start(s):
         return f"Initial state: Robot in Room {s[0]}, Room A: {s[1]}, Room B: {s[2]}"
 
@@ -80,6 +85,18 @@ class Puzzle8Problem:
     @staticmethod
     def step_cost(s, a, ns):
         return 1
+
+    @classmethod
+    def heuristic(cls, s):
+        dist = 0
+        for idx, val in enumerate(s):
+            if val == 0:
+                continue
+            goal_idx = cls.goal.index(val)
+            r1, c1 = divmod(idx, 3)
+            r2, c2 = divmod(goal_idx, 3)
+            dist += abs(r1 - r2) + abs(c1 - c2)
+        return dist
 
     @staticmethod
     def inversions(s):
@@ -136,6 +153,15 @@ GRAPH_PRESETS = {
             ("B", "E", 8),
             ("E", "G", 7),
         ],
+        "h": {
+            "S": 8,
+            "A": 9,
+            "B": 6,
+            "C": 4,
+            "D": 2,
+            "E": 6,
+            "G": 0,
+        },
     },
     "romania": {
         "name": "Romania Map",
@@ -166,6 +192,18 @@ GRAPH_PRESETS = {
             ("Rimnicu", "Pitesti", 97),
             ("Pitesti", "Bucharest", 101),
         ],
+        "h": {
+            "Arad": 366,
+            "Zerind": 374,
+            "Oradea": 380,
+            "Timisoara": 329,
+            "Lugoj": 244,
+            "Sibiu": 253,
+            "Fagaras": 176,
+            "Rimnicu": 193,
+            "Pitesti": 100,
+            "Bucharest": 0,
+        },
     },
 }
 
@@ -211,6 +249,10 @@ class WeightedGraphProblem:
             if nbr == ns:
                 return w
         return 1
+
+    @classmethod
+    def heuristic(cls, s):
+        return cls.preset().get("h", {}).get(s, 0)
 
     @classmethod
     def format_start(cls, s):

@@ -9,9 +9,12 @@ Mọi hàm đều nhận và trả về chuỗi JSON để ranh giới JS <-> Py
 """
 import json
 
+from ai_search.algorithms.astar import AStar
 from ai_search.algorithms.bfs import BFS
 from ai_search.algorithms.dfs import DFS
 from ai_search.algorithms.dls import DLS
+from ai_search.algorithms.greedy import Greedy
+from ai_search.algorithms.ids import IDS
 from ai_search.algorithms.ucs import UCS
 from ai_search.problems import GRAPH_PRESETS, PROBLEMS, Puzzle8Problem, VacuumProblem, WeightedGraphProblem
 
@@ -39,6 +42,24 @@ ALGORITHMS = {
         "name": "Depth-Limited Search",
         "structure": "Stack (Limited)",
         "badge": "DLS · Depth-Limited Search",
+    },
+    "IDS": {
+        "run": IDS,
+        "name": "Iterative Deepening Search",
+        "structure": "Iterative Stack",
+        "badge": "IDS · Iterative Deepening",
+    },
+    "Greedy": {
+        "run": Greedy,
+        "name": "Greedy Best-First Search",
+        "structure": "Priority Queue (h)",
+        "badge": "Greedy · Heuristic h(n)",
+    },
+    "A*": {
+        "run": AStar,
+        "name": "A* Search",
+        "structure": "Priority Queue (g+h)",
+        "badge": "A* · Optimal f(n) = g + h",
     },
 }
 
@@ -78,13 +99,21 @@ def _search_frames(problem_id, res, algo_id, start):
     frames = []
     for k, t in enumerate(res["trace"]):
         where = t["state"] if problem_id == "graph" else f"Depth {t['depth']}"
-        cost_part = f" · Cost: {t['cost']}" if "cost" in t else ""
+        extra = ""
+        if "f" in t:
+            extra = f" · f={t['f']} (g={t['g']}+h={t['h']})"
+        elif "h" in t:
+            extra = f" · h={t['h']}"
+        elif "cost" in t:
+            extra = f" · Cost: {t['cost']}"
+        if "limit" in t:
+            extra += f" · L={t['limit']}"
         cut_part = " [CUTOFF]" if t.get("cutoff") else ""
         frames.append({
             "state": t["state"],
             "action": t["action"],
             "hl": -1,
-            "label": f"Expanding #{k + 1} ({where}) · {structure}: {t['frontier_size']}{cost_part}{cut_part}",
+            "label": f"Expanding #{k + 1} ({where}) · {structure}: {t['frontier_size']}{extra}{cut_part}",
         })
 
     if res["found"] and problem_id != "graph":
