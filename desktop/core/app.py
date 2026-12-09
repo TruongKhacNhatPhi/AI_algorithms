@@ -1,4 +1,7 @@
-import asyncio
+"""One pygame window: a single problem (Vacuum Cleaner or 8-Puzzle) and a group of search algorithms.
+
+Each entry script under desktop/<problem>/ calls launch() with its own group.
+"""
 import ctypes
 import math
 import sys
@@ -14,185 +17,30 @@ if sys.platform == "win32":
 
 import pygame
 
-from ai_search.algorithms.astar import AStar
-from ai_search.algorithms.bfs import BFS
-from ai_search.algorithms.dfs import DFS
-from ai_search.algorithms.dls import DLS
-from ai_search.algorithms.greedy import Greedy
-from ai_search.algorithms.ids import IDS
-from ai_search.algorithms.ucs import UCS
-from ai_search.problems import GRAPH_PRESETS, PROBLEMS, Puzzle8Problem, VacuumProblem, WeightedGraphProblem
+from ai_search.problems import PROBLEMS, Puzzle8Problem, VacuumProblem
+from desktop.core.registry import ALGORITHMS, compute_path_cost
+from desktop.core.theme import (
+    BG_PAGE, BORDER, BORDER_DARK, CARD_BG, CLEAN_BG, CLEAN_BORDER, CLEAN_TEXT,
+    DIRTY_BG, DIRTY_BORDER, DIRTY_TEXT, DLS_ACCENT, DLS_SOFT, FPS, H, PRIMARY,
+    PRIMARY_SOFT, SURFACE_ARENA, SURFACE_SOFT, TEXT_MAIN, TEXT_MUTED, TILE_BG,
+    TILE_LIP, TILE_LOCKED_BG, TILE_LOCKED_LIP, TILE_MOVED_BG, TILE_MOVED_BORDER,
+    UCS_ACCENT, W, draw_button, draw_rounded_rect,
+)
 
-# ============================================================
-# 1. Theme & Color Palette (Warm Paper & Sage)
-# ============================================================
-W, H = 1280, 982
-FPS = 60
-
-BG_PAGE = (237, 232, 223)
-CARD_BG = (250, 248, 244)
-SURFACE_SOFT = (241, 237, 228)
-SURFACE_ARENA = (230, 224, 212)
-BORDER = (220, 213, 201)
-BORDER_DARK = (197, 189, 176)
-
-TEXT_MAIN = (36, 34, 31)
-TEXT_MUTED = (107, 101, 92)
-
-PRIMARY = (67, 56, 202)
-PRIMARY_SOFT = (232, 230, 248)
-
-DFS_ACCENT = (194, 65, 12)
-DFS_SOFT = (250, 232, 223)
-
-UCS_ACCENT = (15, 118, 110)
-UCS_SOFT = (222, 245, 242)
-
-DLS_ACCENT = (126, 34, 206)
-DLS_SOFT = (243, 232, 255)
-
-IDS_ACCENT = (2, 132, 199)
-IDS_SOFT = (224, 242, 254)
-
-GREEDY_ACCENT = (180, 83, 9)
-GREEDY_SOFT = (254, 243, 199)
-
-ASTAR_ACCENT = (5, 150, 105)
-ASTAR_SOFT = (209, 250, 229)
-
-CLEAN_BG = (230, 242, 234)
-CLEAN_BORDER = (159, 209, 175)
-CLEAN_TEXT = (28, 94, 55)
-
-DIRTY_BG = (248, 234, 216)
-DIRTY_BORDER = (229, 184, 135)
-DIRTY_TEXT = (154, 52, 18)
-
-TILE_BG = (255, 253, 249)
-TILE_LIP = (207, 199, 184)
-TILE_LOCKED_BG = (223, 240, 228)
-TILE_LOCKED_LIP = (149, 201, 166)
-TILE_MOVED_BG = (236, 234, 250)
-TILE_MOVED_BORDER = (129, 140, 248)
+SPEED_OPTIONS = [(800, "0.5x"), (420, "1x"), (200, "2x"), (80, "4x")]
+ARENA_RECT = pygame.Rect(44, 158, 816, 336)
 
 
-# ============================================================
-# 2. Modular Search Algorithms Registry
-# ============================================================
-ALGORITHMS = {
-    "BFS": {
-        "id": "BFS",
-        "name": "Breadth-First Search",
-        "short": "BFS",
-        "category": "Uninformed",
-        "structure": "Queue (FIFO)",
-        "badge": "BFS · Optimal Step Count",
-        "accent": PRIMARY,
-        "soft": PRIMARY_SOFT,
-        "run": BFS,
-    },
-    "DFS": {
-        "id": "DFS",
-        "name": "Depth-First Search",
-        "short": "DFS",
-        "category": "Uninformed",
-        "structure": "Stack (LIFO)",
-        "badge": "DFS · Depth-First Traversal",
-        "accent": DFS_ACCENT,
-        "soft": DFS_SOFT,
-        "run": DFS,
-    },
-    "UCS": {
-        "id": "UCS",
-        "name": "Uniform Cost Search",
-        "short": "UCS",
-        "category": "Uninformed",
-        "structure": "Priority Queue",
-        "badge": "UCS · Lowest Path Cost",
-        "accent": UCS_ACCENT,
-        "soft": UCS_SOFT,
-        "run": UCS,
-    },
-    "DLS": {
-        "id": "DLS",
-        "name": "Depth-Limited Search",
-        "short": "DLS",
-        "category": "Uninformed",
-        "structure": "Stack (Limited)",
-        "badge": "DLS · Depth-Limited Search",
-        "accent": DLS_ACCENT,
-        "soft": DLS_SOFT,
-        "run": DLS,
-    },
-    "IDS": {
-        "id": "IDS",
-        "name": "Iterative Deepening Search",
-        "short": "IDS",
-        "category": "Uninformed",
-        "structure": "Iterative Stack",
-        "badge": "IDS · Iterative Deepening",
-        "accent": IDS_ACCENT,
-        "soft": IDS_SOFT,
-        "run": IDS,
-    },
-    "Greedy": {
-        "id": "Greedy",
-        "name": "Greedy Best-First Search",
-        "short": "Greedy",
-        "category": "Informed",
-        "structure": "Priority Queue (h)",
-        "badge": "Greedy · Heuristic h(n)",
-        "accent": GREEDY_ACCENT,
-        "soft": GREEDY_SOFT,
-        "run": Greedy,
-    },
-    "A*": {
-        "id": "A*",
-        "name": "A* Search",
-        "short": "A*",
-        "category": "Informed",
-        "structure": "Priority Queue (g+h)",
-        "badge": "A* · Optimal f(n) = g + h",
-        "accent": ASTAR_ACCENT,
-        "soft": ASTAR_SOFT,
-        "run": AStar,
-    },
-}
-
-
-def compute_path_cost(problem, res):
-    if not res or not res["found"]:
-        return None
-    if res.get("cost") is not None:
-        return res["cost"]
-    path, actions = res["path"], res["actions"]
-    cost_fn = getattr(problem, "step_cost", lambda s, a, ns: 1)
-    return sum(cost_fn(path[i], actions[i], path[i + 1]) for i in range(len(actions)))
-
-
-# ============================================================
-# 3. UI Drawing Helpers
-# ============================================================
-def draw_rounded_rect(surf, rect, color, radius=12, border_color=None, border_width=1):
-    pygame.draw.rect(surf, color, rect, border_radius=radius)
-    if border_color is not None and border_width > 0:
-        pygame.draw.rect(surf, border_color, rect, width=border_width, border_radius=radius)
-
-
-def draw_button(surf, rect, text, font, bg, fg, border=None, hover=False, radius=8):
-    col = tuple(max(0, min(255, c - 10)) for c in bg) if hover else bg
-    draw_rounded_rect(surf, rect, col, radius=radius, border_color=border, border_width=1 if border else 0)
-    lbl = font.render(text, True, fg)
-    surf.blit(lbl, lbl.get_rect(center=rect.center))
-
-
-# ============================================================
-# 4. Main Visualizer Application
-# ============================================================
-class App:
-    def __init__(self):
+class SearchApp:
+    def __init__(self, problem_id, algorithm_ids):
         pygame.init()
-        pygame.display.set_caption("AI Search Algorithms — Visualizer")
+        self.problem_id = problem_id
+        self.problem = PROBLEMS[problem_id]
+        self.algo_ids = list(algorithm_ids)
+        self.algo_id = self.algo_ids[0]
+        self.has_dls = "DLS" in self.algo_ids
+
+        pygame.display.set_caption(f"AI Search — {self.problem.name}")
         self.screen = pygame.display.set_mode((W, H))
         self.clock = pygame.time.Clock()
 
@@ -205,14 +53,8 @@ class App:
         self.f_tile = pygame.font.SysFont("Segoe UI", 28, bold=True)
         self.f_metric = pygame.font.SysFont("Segoe UI", 16, bold=True)
 
-        self.problem_id = "graph"
-        self.algo_id = "UCS"
         self.dls_limit = 3
-        self.starts = {
-            "vacuum": VacuumProblem.default_start,
-            "puzzle8": Puzzle8Problem.default_start,
-            "graph": WeightedGraphProblem.default_start,
-        }
+        self.start = VacuumProblem.default_start if problem_id == "vacuum" else Puzzle8Problem.default_start
         self.mode = "solution"
         self.result = None
         self.frames = []
@@ -227,7 +69,6 @@ class App:
         self.vortex_angle = 0.0
         self.dust_phase = 0.0
         self.tile_pos = {}
-        self.graph_cursor = [0.1, 0.5]
         self.init_anim_positions()
 
         self.buttons = []
@@ -236,29 +77,25 @@ class App:
 
         self.run_search(auto_play=False)
 
-    def cur_problem(self):
-        return PROBLEMS[self.problem_id]
-
+    # ------------------------------------------------------------------
+    # State
+    # ------------------------------------------------------------------
     def cur_algo(self):
         return ALGORITHMS[self.algo_id]
 
-    def cur_start(self):
-        return self.starts[self.problem_id]
-
     def init_anim_positions(self):
-        self.drone_x = 265.0 if self.starts["vacuum"][0] == "A" else 635.0
-        for i, v in enumerate(self.starts["puzzle8"]):
-            if v != 0:
-                r, c = divmod(i, 3)
-                self.tile_pos[v] = [float(c), float(r)]
-        preset = WeightedGraphProblem.preset()
-        st = self.starts["graph"]
-        if st in preset["pos"]:
-            self.graph_cursor = list(preset["pos"][st])
+        if self.problem_id == "vacuum":
+            self.drone_x = 265.0 if self.start[0] == "A" else 635.0
+        else:
+            self.tile_pos = {}
+            for i, v in enumerate(self.start):
+                if v != 0:
+                    r, c = divmod(i, 3)
+                    self.tile_pos[v] = [float(c), float(r)]
 
     def build_frames(self):
         r = self.result
-        p = self.cur_problem()
+        p = self.problem
         if not r:
             return []
 
@@ -281,34 +118,29 @@ class App:
                     "action": t["action"],
                     "hl": -1,
                     "cost": t.get("cost"),
-                    "label": f"Expanding #{k + 1} ({t['state'] if self.problem_id == 'graph' else 'Depth ' + str(t['depth'])}) · {ds}: {t['frontier_size']}{extra}{cut_part}",
+                    "label": f"Expanding #{k + 1} (Depth {t['depth']}) · {ds}: {t['frontier_size']}{extra}{cut_part}",
                 })
-            if r["found"] and self.problem_id != "graph":
+            if r["found"]:
                 frames.append({
                     "state": r["path"][-1],
                     "action": r["actions"][-1] if r["actions"] else None,
                     "hl": -1,
                     "label": f"Goal Reached in {len(r['path']) - 1} steps.",
                 })
-            elif not r["found"]:
-                last_s = r["trace"][-1]["state"] if r["trace"] else self.cur_start()
+            else:
+                last_s = r["trace"][-1]["state"] if r["trace"] else self.start
                 if r.get("cutoff"):
                     fail_lbl = f"Cutoff: Reached depth limit (L = {r.get('limit')}). Increase limit."
                 elif r["aborted"]:
                     fail_lbl = "Stopped: Limit reached."
                 else:
                     fail_lbl = "No solution exists."
-                frames.append({
-                    "state": last_s,
-                    "action": None,
-                    "hl": -1,
-                    "label": fail_lbl,
-                })
+                frames.append({"state": last_s, "action": None, "hl": -1, "label": fail_lbl})
             return frames
 
         frames = []
-        cum_cost = 0
         cost_fn = getattr(p, "step_cost", lambda s, a, ns: 1)
+        cum_cost = 0
         for i, s in enumerate(r["path"]):
             hl = r["path"][i - 1].index(0) if (self.problem_id == "puzzle8" and i > 0) else -1
             act = r["actions"][i - 1] if i > 0 else None
@@ -318,23 +150,20 @@ class App:
                 lbl = p.format_start(s)
             else:
                 lbl = p.format_step(act, i, i == len(r["path"]) - 1)
-                if self.problem_id == "graph":
-                    lbl += f" (Cost: {cum_cost})"
             frames.append({"state": s, "action": act, "hl": hl, "cost": cum_cost, "label": lbl})
         return frames
 
-    def _exec_algo(self, algo, p, st):
+    def _exec_algo(self, algo, st):
         if algo["id"] == "DLS":
-            return algo["run"](p, st, limit=self.dls_limit)
-        return algo["run"](p, st)
+            return algo["run"](self.problem, st, limit=self.dls_limit)
+        return algo["run"](self.problem, st)
 
     def run_comparison(self):
-        p = self.cur_problem()
-        st = self.cur_start()
         rows = []
-        for algo in ALGORITHMS.values():
-            res = self._exec_algo(algo, p, st)
-            cost = compute_path_cost(p, res)
+        for aid in self.algo_ids:
+            algo = ALGORITHMS[aid]
+            res = self._exec_algo(algo, self.start)
+            cost = compute_path_cost(self.problem, res)
             rows.append({"algo": algo, "res": res, "cost": cost})
         valid_steps = [len(x["res"]["actions"]) for x in rows if x["res"]["found"]]
         valid_costs = [x["cost"] for x in rows if x["cost"] is not None]
@@ -348,7 +177,7 @@ class App:
     def run_search(self, auto_play=True):
         self.playing = False
         self.play_accum = 0.0
-        self.result = self._exec_algo(self.cur_algo(), self.cur_problem(), self.cur_start())
+        self.result = self._exec_algo(self.cur_algo(), self.start)
         self.mode = "solution" if (self.result and self.result["found"]) else "search"
         self.idx = 0
         self.frames = self.build_frames()
@@ -360,21 +189,8 @@ class App:
         self.dls_limit = max(0, min(50, self.dls_limit + delta))
         self.run_search(auto_play=False)
 
-    def select_problem(self, prob_id):
-        if self.problem_id == prob_id:
-            return
-        self.problem_id = prob_id
-        self.run_search(auto_play=False)
-        self.init_anim_positions()
-
     def select_algo(self, algo_id):
         self.algo_id = algo_id
-        self.run_search(auto_play=False)
-
-    def set_graph_preset(self, key):
-        WeightedGraphProblem.set_preset(key)
-        self.starts["graph"] = WeightedGraphProblem.default_start
-        self.init_anim_positions()
         self.run_search(auto_play=False)
 
     def set_mode(self, mode):
@@ -402,6 +218,31 @@ class App:
             self.playing = True
             self.play_accum = 0.0
 
+    # Vacuum setup
+    def toggle_vac_pos(self):
+        p, a, b = self.start
+        self.start = ("B" if p == "A" else "A", a, b)
+        self.init_anim_positions()
+        self.run_search(auto_play=False)
+
+    def toggle_vac_a(self):
+        p, a, b = self.start
+        self.start = (p, "Clean" if a == "Dirty" else "Dirty", b)
+        self.run_search(auto_play=False)
+
+    def toggle_vac_b(self):
+        p, a, b = self.start
+        self.start = (p, a, "Clean" if b == "Dirty" else "Dirty")
+        self.run_search(auto_play=False)
+
+    # Puzzle setup
+    def set_puzzle_start(self, val):
+        self.start = tuple(val)
+        self.run_search(auto_play=False)
+
+    # ------------------------------------------------------------------
+    # Animation & input
+    # ------------------------------------------------------------------
     def update(self, dt):
         self.dust_phase += dt * 2.2
         self.vortex_angle = (self.vortex_angle + dt * 360.0) % 360.0
@@ -415,12 +256,12 @@ class App:
                 else:
                     self.playing = False
 
-        st = self.frames[self.idx]["state"] if self.frames else self.cur_start()
+        st = self.frames[self.idx]["state"] if self.frames else self.start
         k = 1.0 - math.exp(-12.0 * dt)
         if self.problem_id == "vacuum":
             target_x = 265.0 if st[0] == "A" else 635.0
             self.drone_x += (target_x - self.drone_x) * k
-        elif self.problem_id == "puzzle8":
+        else:
             for i, v in enumerate(st):
                 if v == 0:
                     continue
@@ -429,13 +270,56 @@ class App:
                     self.tile_pos[v] = [float(c), float(r)]
                 self.tile_pos[v][0] += (c - self.tile_pos[v][0]) * k
                 self.tile_pos[v][1] += (r - self.tile_pos[v][1]) * k
-        else:
-            pos_map = WeightedGraphProblem.preset()["pos"]
-            if st in pos_map:
-                tx, ty = pos_map[st]
-                self.graph_cursor[0] += (tx - self.graph_cursor[0]) * k
-                self.graph_cursor[1] += (ty - self.graph_cursor[1]) * k
 
+    def scrub_to_mouse(self, mx):
+        if not self.frames:
+            return
+        ratio = max(0.0, min(1.0, (mx - self.scrub_rect.x) / max(1, self.scrub_rect.w)))
+        self.go_to(round(ratio * (len(self.frames) - 1)))
+
+    def _handle_events(self):
+        for ev in pygame.event.get():
+            if ev.type == pygame.QUIT:
+                return False
+            elif ev.type == pygame.MOUSEBUTTONDOWN and ev.button == 1:
+                mx, my = ev.pos
+                if self.scrub_rect.inflate(10, 14).collidepoint(mx, my):
+                    self.dragging_scrub = True
+                    self.scrub_to_mouse(mx)
+                    continue
+                for rect, cb in self.buttons:
+                    if rect.collidepoint(mx, my):
+                        cb()
+                        break
+                for rect, aid in self.compare_rects:
+                    if rect.collidepoint(mx, my):
+                        self.select_algo(aid)
+                        break
+            elif ev.type == pygame.MOUSEBUTTONUP and ev.button == 1:
+                self.dragging_scrub = False
+            elif ev.type == pygame.MOUSEMOTION and self.dragging_scrub:
+                self.scrub_to_mouse(ev.pos[0])
+            elif ev.type == pygame.KEYDOWN:
+                if ev.key == pygame.K_SPACE:
+                    self.toggle_play()
+                elif ev.key == pygame.K_RIGHT:
+                    self.go_to(self.idx + 1)
+                elif ev.key == pygame.K_LEFT:
+                    self.go_to(self.idx - 1)
+        return True
+
+    def run(self):
+        running = True
+        while running:
+            dt = self.clock.tick(FPS) / 1000.0
+            running = self._handle_events()
+            self.update(dt)
+            self.render()
+        pygame.quit()
+
+    # ------------------------------------------------------------------
+    # Rendering
+    # ------------------------------------------------------------------
     def render(self):
         s = self.screen
         s.fill(BG_PAGE)
@@ -444,107 +328,83 @@ class App:
 
         # Header
         pygame.draw.line(s, BORDER, (24, 68), (W - 24, 68), 1)
-        icon_rect = pygame.Rect(28, 16, 40, 40)
-        draw_rounded_rect(s, icon_rect, PRIMARY, radius=10)
+        draw_rounded_rect(s, pygame.Rect(28, 16, 40, 40), PRIMARY, radius=10)
         pygame.draw.circle(s, CARD_BG, (48, 28), 4, 2)
         pygame.draw.circle(s, CARD_BG, (39, 44), 4, 2)
         pygame.draw.circle(s, CARD_BG, (57, 44), 4, 2)
         pygame.draw.line(s, CARD_BG, (46, 32), (41, 40), 2)
         pygame.draw.line(s, CARD_BG, (50, 32), (55, 40), 2)
 
-        s.blit(self.f_title.render("AI Search Algorithms", True, TEXT_MAIN), (80, 14))
-        s.blit(self.f_sub.render("Unified Interactive Problem & Algorithm Visualizer", True, TEXT_MUTED), (80, 40))
-
-        # 3 Problem Tabs
-        tab_bg = pygame.Rect(540, 16, 418, 40)
-        draw_rounded_rect(s, tab_bg, SURFACE_SOFT, radius=10, border_color=BORDER)
-        for idx, (pid, pcls) in enumerate(PROBLEMS.items()):
-            r = pygame.Rect(544 + idx * 138, 20, 134, 32)
-            active = (self.problem_id == pid)
-            draw_button(
-                s, r, pcls.name, self.f_btn,
-                CARD_BG if active else SURFACE_SOFT,
-                PRIMARY if active else TEXT_MUTED,
-                hover=(not active and r.collidepoint(mx, my)), radius=7
-            )
-            self.buttons.append((r, lambda p=pid: self.select_problem(p)))
+        s.blit(self.f_title.render(f"{self.problem.name}", True, TEXT_MAIN), (80, 14))
+        group = ", ".join(self.algo_ids)
+        s.blit(self.f_sub.render(f"Search visualizer · {group}", True, TEXT_MUTED), (80, 40))
 
         algo = self.cur_algo()
-        pill_rect = pygame.Rect(972, 20, 280, 32)
+        pill_rect = pygame.Rect(W - 24 - 340, 20, 340, 32)
         draw_rounded_rect(s, pill_rect, algo["soft"], radius=16, border_color=algo["accent"])
         pill_txt = self.f_small.render(algo["badge"], True, algo["accent"])
         s.blit(pill_txt, pill_txt.get_rect(center=pill_rect.center))
 
-        # Left Main Card
-        left_card = pygame.Rect(24, 82, 856, 578)
-        draw_rounded_rect(s, left_card, CARD_BG, radius=14, border_color=BORDER)
+        # Left main card
+        draw_rounded_rect(s, pygame.Rect(24, 82, 856, 578), CARD_BG, radius=14, border_color=BORDER)
 
         s.blit(self.f_small.render("ALGO", True, TEXT_MUTED), (40, 106))
-        algo_widths = {"BFS": 42, "DFS": 42, "UCS": 42, "DLS": 42, "IDS": 40, "Greedy": 56, "A*": 36}
-        algo_bg = pygame.Rect(80, 96, 326, 34)
-        draw_rounded_rect(s, algo_bg, SURFACE_SOFT, radius=8, border_color=BORDER)
         ax = 84
-        for aid, ainfo in ALGORITHMS.items():
-            aw = algo_widths.get(aid, 44)
-            r = pygame.Rect(ax, 100, aw, 26)
+        widths = {aid: max(40, self.f_small.size(ALGORITHMS[aid]["short"])[0] + 22) for aid in self.algo_ids}
+        bar_w = sum(widths.values()) + 3 * (len(self.algo_ids) - 1) + 8
+        draw_rounded_rect(s, pygame.Rect(80, 96, bar_w, 34), SURFACE_SOFT, radius=8, border_color=BORDER)
+        for aid in self.algo_ids:
+            ainfo = ALGORITHMS[aid]
+            r = pygame.Rect(ax, 100, widths[aid], 26)
             active = (self.algo_id == aid)
             draw_button(
                 s, r, ainfo["short"], self.f_small,
                 CARD_BG if active else SURFACE_SOFT,
                 ainfo["accent"] if active else TEXT_MUTED,
-                hover=(not active and r.collidepoint(mx, my)), radius=6
+                hover=(not active and r.collidepoint(mx, my)), radius=6,
             )
             self.buttons.append((r, lambda a=aid: self.select_algo(a)))
-            ax += aw + 3
+            ax += widths[aid] + 3
 
+        # Problem setup controls, placed after the algorithm bar
+        sx = 80 + bar_w + 16
         if self.problem_id == "vacuum":
-            st = self.starts["vacuum"]
-            r_pos = pygame.Rect(422, 97, 88, 32)
+            st = self.start
+            r_pos = pygame.Rect(sx, 97, 88, 32)
             draw_button(s, r_pos, f"Robot: {st[0]}", self.f_small, SURFACE_SOFT, TEXT_MAIN, BORDER, r_pos.collidepoint(mx, my))
             self.buttons.append((r_pos, self.toggle_vac_pos))
 
-            r_a = pygame.Rect(516, 97, 106, 32)
+            r_a = pygame.Rect(sx + 94, 97, 106, 32)
             draw_button(s, r_a, f"Room A: {st[1]}", self.f_small,
                         DIRTY_BG if st[1] == "Dirty" else CLEAN_BG,
                         DIRTY_TEXT if st[1] == "Dirty" else CLEAN_TEXT,
                         DIRTY_BORDER if st[1] == "Dirty" else CLEAN_BORDER, r_a.collidepoint(mx, my))
             self.buttons.append((r_a, self.toggle_vac_a))
 
-            r_b = pygame.Rect(628, 97, 106, 32)
+            r_b = pygame.Rect(sx + 210, 97, 106, 32)
             draw_button(s, r_b, f"Room B: {st[2]}", self.f_small,
                         DIRTY_BG if st[2] == "Dirty" else CLEAN_BG,
                         DIRTY_TEXT if st[2] == "Dirty" else CLEAN_TEXT,
                         DIRTY_BORDER if st[2] == "Dirty" else CLEAN_BORDER, r_b.collidepoint(mx, my))
             self.buttons.append((r_b, self.toggle_vac_b))
-        elif self.problem_id == "puzzle8":
-            r_p2 = pygame.Rect(422, 97, 68, 32)
+        else:
+            r_p2 = pygame.Rect(sx, 97, 68, 32)
             draw_button(s, r_p2, "2 Steps", self.f_small, SURFACE_SOFT, TEXT_MAIN, BORDER, r_p2.collidepoint(mx, my))
             self.buttons.append((r_p2, lambda: self.set_puzzle_start(Puzzle8Problem.default_start)))
 
-            r_p6 = pygame.Rect(496, 97, 68, 32)
+            r_p6 = pygame.Rect(sx + 74, 97, 68, 32)
             draw_button(s, r_p6, "6 Steps", self.f_small, SURFACE_SOFT, TEXT_MAIN, BORDER, r_p6.collidepoint(mx, my))
             self.buttons.append((r_p6, lambda: self.set_puzzle_start(Puzzle8Problem.shuffled(6))))
 
-            r_shuf = pygame.Rect(570, 97, 68, 32)
+            r_shuf = pygame.Rect(sx + 148, 97, 68, 32)
             draw_button(s, r_shuf, "Shuffle", self.f_small, SURFACE_SOFT, TEXT_MAIN, BORDER, r_shuf.collidepoint(mx, my))
             self.buttons.append((r_shuf, lambda: self.set_puzzle_start(Puzzle8Problem.shuffled(24))))
 
-            inv = Puzzle8Problem.inversions(self.starts["puzzle8"])
-            par_r = pygame.Rect(646, 100, 82, 26)
+            inv = Puzzle8Problem.inversions(self.start)
+            par_r = pygame.Rect(sx + 226, 100, 82, 26)
             draw_rounded_rect(s, par_r, CLEAN_BG, radius=13)
             pt = self.f_small.render(f"Valid ({inv})", True, CLEAN_TEXT)
             s.blit(pt, pt.get_rect(center=par_r.center))
-        else:
-            for g_i, (gkey, gdata) in enumerate(GRAPH_PRESETS.items()):
-                gr = pygame.Rect(426 + g_i * 124, 97, 118, 32)
-                active = (WeightedGraphProblem.active_preset == gkey)
-                draw_button(
-                    s, gr, gdata["name"], self.f_small,
-                    PRIMARY_SOFT if active else SURFACE_SOFT,
-                    PRIMARY if active else TEXT_MAIN,
-                    PRIMARY if active else BORDER, gr.collidepoint(mx, my)
-                )
-                self.buttons.append((gr, lambda k=gkey: self.set_graph_preset(k)))
 
         r_run = pygame.Rect(748, 95, 112, 36)
         draw_button(s, r_run, "Run & Play", self.f_btn, PRIMARY, CARD_BG, hover=r_run.collidepoint(mx, my), radius=9)
@@ -553,16 +413,12 @@ class App:
         pygame.draw.line(s, BORDER, (44, 144), (860, 144), 1)
 
         # Arena
-        arena_rect = pygame.Rect(44, 158, 816, 336)
-        draw_rounded_rect(s, arena_rect, SURFACE_ARENA, radius=12, border_color=BORDER)
-
-        cur_frame = self.frames[self.idx] if self.frames else {"state": self.cur_start(), "action": None, "hl": -1, "label": "Ready."}
+        draw_rounded_rect(s, ARENA_RECT, SURFACE_ARENA, radius=12, border_color=BORDER)
+        cur_frame = self.frames[self.idx] if self.frames else {"state": self.start, "action": None, "hl": -1, "label": "Ready."}
         if self.problem_id == "vacuum":
-            self.render_vacuum_arena(arena_rect, cur_frame)
-        elif self.problem_id == "puzzle8":
-            self.render_puzzle_arena(arena_rect, cur_frame)
+            self.render_vacuum_arena(ARENA_RECT, cur_frame)
         else:
-            self.render_graph_arena(arena_rect, cur_frame)
+            self.render_puzzle_arena(ARENA_RECT, cur_frame)
 
         # Caption
         cap_rect = pygame.Rect(44, 506, 816, 38)
@@ -570,7 +426,7 @@ class App:
         cap_txt = self.f_body.render(cur_frame["label"], True, TEXT_MAIN)
         s.blit(cap_txt, cap_txt.get_rect(center=cap_rect.center))
 
-        # Playback Controls
+        # Playback controls
         pb_btns = [
             ("<<", lambda: self.go_to(0)),
             ("<", lambda: self.go_to(self.idx - 1)),
@@ -588,7 +444,7 @@ class App:
                 PRIMARY if is_play else SURFACE_SOFT,
                 CARD_BG if is_play else TEXT_MAIN,
                 None if is_play else BORDER,
-                br.collidepoint(mx, my), radius=7
+                br.collidepoint(mx, my), radius=7,
             )
             self.buttons.append((br, cb))
             bx += bw + 8
@@ -597,6 +453,7 @@ class App:
         cnt_str = f"{self.idx + 1} / {n_frames}" if n_frames else "—"
         s.blit(self.f_btn.render(cnt_str, True, TEXT_MUTED), (bx + 10, 563))
 
+        # Scrub bar
         self.scrub_rect = pygame.Rect(44, 600, 816, 12)
         pygame.draw.rect(s, BORDER, (44, 604, 816, 4), border_radius=2)
         ratio = (self.idx / max(1, n_frames - 1)) if n_frames > 1 else 0.0
@@ -607,37 +464,40 @@ class App:
         pygame.draw.circle(s, PRIMARY, (knob_x, 606), 7)
         pygame.draw.circle(s, CARD_BG, (knob_x, 606), 3)
 
-        speed_opts = [(800, "0.5x"), (420, "1x"), (200, "2x"), (80, "4x")]
+        # Speed
         s.blit(self.f_small.render("SPEED", True, TEXT_MUTED), (44, 628))
         sx = 95
-        for ms_val, sp_lbl in speed_opts:
+        for ms_val, sp_lbl in SPEED_OPTIONS:
             sr = pygame.Rect(sx, 622, 42, 26)
             active = (self.speed_ms == ms_val)
             draw_button(
                 s, sr, sp_lbl, self.f_small,
                 PRIMARY_SOFT if active else SURFACE_SOFT,
                 PRIMARY if active else TEXT_MUTED,
-                PRIMARY if active else BORDER, sr.collidepoint(mx, my), radius=6
+                PRIMARY if active else BORDER, sr.collidepoint(mx, my), radius=6,
             )
             self.buttons.append((sr, lambda v=ms_val: setattr(self, "speed_ms", v)))
             sx += 48
 
-        # DLS Depth Limit Stepper
-        s.blit(self.f_small.render("DLS LIMIT", True, DLS_ACCENT if self.algo_id == "DLS" else TEXT_MUTED), (344, 628))
-        r_dls_dec = pygame.Rect(418, 622, 26, 26)
-        draw_button(s, r_dls_dec, "-", self.f_btn, SURFACE_SOFT, TEXT_MAIN, BORDER, r_dls_dec.collidepoint(mx, my), radius=6)
-        self.buttons.append((r_dls_dec, lambda: self.change_dls_limit(-1)))
+        # DLS depth-limit stepper (only in windows that contain DLS)
+        if self.has_dls:
+            is_dls = self.algo_id == "DLS"
+            s.blit(self.f_small.render("DLS LIMIT", True, DLS_ACCENT if is_dls else TEXT_MUTED), (344, 628))
+            r_dls_dec = pygame.Rect(418, 622, 26, 26)
+            draw_button(s, r_dls_dec, "-", self.f_btn, SURFACE_SOFT, TEXT_MAIN, BORDER, r_dls_dec.collidepoint(mx, my), radius=6)
+            self.buttons.append((r_dls_dec, lambda: self.change_dls_limit(-1)))
 
-        lim_box = pygame.Rect(448, 622, 34, 26)
-        draw_rounded_rect(s, lim_box, DLS_SOFT if self.algo_id == "DLS" else SURFACE_SOFT, radius=6,
-                          border_color=DLS_ACCENT if self.algo_id == "DLS" else BORDER)
-        lim_txt = self.f_btn.render(str(self.dls_limit), True, DLS_ACCENT if self.algo_id == "DLS" else TEXT_MAIN)
-        s.blit(lim_txt, lim_txt.get_rect(center=lim_box.center))
+            lim_box = pygame.Rect(448, 622, 34, 26)
+            draw_rounded_rect(s, lim_box, DLS_SOFT if is_dls else SURFACE_SOFT, radius=6,
+                              border_color=DLS_ACCENT if is_dls else BORDER)
+            lim_txt = self.f_btn.render(str(self.dls_limit), True, DLS_ACCENT if is_dls else TEXT_MAIN)
+            s.blit(lim_txt, lim_txt.get_rect(center=lim_box.center))
 
-        r_dls_inc = pygame.Rect(486, 622, 26, 26)
-        draw_button(s, r_dls_inc, "+", self.f_btn, SURFACE_SOFT, TEXT_MAIN, BORDER, r_dls_inc.collidepoint(mx, my), radius=6)
-        self.buttons.append((r_dls_inc, lambda: self.change_dls_limit(1)))
+            r_dls_inc = pygame.Rect(486, 622, 26, 26)
+            draw_button(s, r_dls_inc, "+", self.f_btn, SURFACE_SOFT, TEXT_MAIN, BORDER, r_dls_inc.collidepoint(mx, my), radius=6)
+            self.buttons.append((r_dls_inc, lambda: self.change_dls_limit(1)))
 
+        # Solution / search view toggle
         mode_bg = pygame.Rect(618, 620, 242, 30)
         draw_rounded_rect(s, mode_bg, SURFACE_SOFT, radius=8, border_color=BORDER)
         for idx, (m_id, m_lbl) in enumerate([("solution", "Solution Path"), ("search", "Search Trace")]):
@@ -647,13 +507,12 @@ class App:
                 s, mr, m_lbl, self.f_small,
                 CARD_BG if active else SURFACE_SOFT,
                 PRIMARY if active else TEXT_MUTED,
-                hover=(not active and mr.collidepoint(mx, my)), radius=6
+                hover=(not active and mr.collidepoint(mx, my)), radius=6,
             )
             self.buttons.append((mr, lambda m=m_id: self.set_mode(m)))
 
-        # Right Metrics & History Card
-        right_card = pygame.Rect(896, 82, 360, 578)
-        draw_rounded_rect(s, right_card, CARD_BG, radius=14, border_color=BORDER)
+        # Right card: metrics & history
+        draw_rounded_rect(s, pygame.Rect(896, 82, 360, 578), CARD_BG, radius=14, border_color=BORDER)
         s.blit(self.f_h2.render("Execution Metrics", True, TEXT_MAIN), (916, 100))
 
         r = self.result
@@ -673,7 +532,7 @@ class App:
         st_txt = self.f_small.render(status_lbl, True, st_fg)
         s.blit(st_txt, st_txt.get_rect(center=st_rect.center))
 
-        total_cost = compute_path_cost(self.cur_problem(), r) if r else None
+        total_cost = compute_path_cost(self.problem, r) if r else None
         metrics = [
             ("Solution Steps", str(len(r["actions"])) if (r and r["found"]) else "—", PRIMARY),
             ("Total Cost", str(total_cost) if total_cost is not None else "—", UCS_ACCENT),
@@ -690,8 +549,7 @@ class App:
             s.blit(self.f_metric.render(m_val, True, m_col), (mr.x + 10, mr.y + 25))
 
         s.blit(self.f_h2.render("Step History", True, TEXT_MAIN), (916, 332))
-        log_box = pygame.Rect(916, 360, 320, 282)
-        draw_rounded_rect(s, log_box, SURFACE_SOFT, radius=10, border_color=BORDER)
+        draw_rounded_rect(s, pygame.Rect(916, 360, 320, 282), SURFACE_SOFT, radius=10, border_color=BORDER)
 
         if self.frames:
             max_vis = 8
@@ -706,9 +564,8 @@ class App:
                     txt = txt[:37] + "..."
                 s.blit(self.f_body.render(txt, True, PRIMARY if is_cur else TEXT_MUTED), (item_r.x + 8, item_r.y + 5))
 
-        # Bottom Comparison Benchmark Card (Fits 7 Algorithms cleanly)
-        comp_card = pygame.Rect(24, 676, W - 48, 290)
-        draw_rounded_rect(s, comp_card, CARD_BG, radius=14, border_color=BORDER)
+        # Bottom comparison card (only the algorithms of this window)
+        draw_rounded_rect(s, pygame.Rect(24, 676, W - 48, 290), CARD_BG, radius=14, border_color=BORDER)
         s.blit(self.f_h2.render("Algorithm Performance Comparison (Click a row to load)", True, TEXT_MAIN), (44, 688))
 
         r_ref = pygame.Rect(1136, 684, 100, 28)
@@ -844,163 +701,7 @@ class App:
             lbl = self.f_tile.render(str(v), True, fg)
             s.blit(lbl, lbl.get_rect(center=tile_r.center))
 
-    def render_graph_arena(self, arena, frame):
-        s = self.screen
-        preset = WeightedGraphProblem.preset()
-        pos_map = preset["pos"]
-        cur_node = frame["state"]
-        accent = self.cur_algo()["accent"]
-        soft = self.cur_algo()["soft"]
 
-        def to_px(nx, ny):
-            return int(arena.x + 56 + nx * (arena.w - 112)), int(arena.y + 38 + ny * (arena.h - 76))
-
-        # Active path edges up to current frame
-        active_edges = set()
-        if self.mode == "solution" and self.result and self.result["found"]:
-            path = self.result["path"]
-            for i in range(min(self.idx, len(path) - 1)):
-                u, v = path[i], path[i + 1]
-                active_edges.add((u, v))
-                active_edges.add((v, u))
-
-        visited_nodes = set()
-        if self.mode == "search" and self.frames:
-            for k in range(self.idx + 1):
-                visited_nodes.add(self.frames[k]["state"])
-        elif self.mode == "solution" and self.result and self.result["found"]:
-            for k in range(min(self.idx + 1, len(self.result["path"]))):
-                visited_nodes.add(self.result["path"][k])
-
-        # Draw edges and weight badges
-        for u, v, w in preset["edges"]:
-            p1 = to_px(*pos_map[u])
-            p2 = to_px(*pos_map[v])
-            is_active = (u, v) in active_edges
-            pygame.draw.line(s, accent if is_active else BORDER_DARK, p1, p2, 5 if is_active else 2)
-
-            mx, my = (p1[0] + p2[0]) // 2, (p1[1] + p2[1]) // 2
-            w_rect = pygame.Rect(mx - 14, my - 11, 28, 22)
-            draw_rounded_rect(s, w_rect, soft if is_active else CARD_BG, radius=6,
-                              border_color=accent if is_active else BORDER_DARK, border_width=1)
-            wt = self.f_small.render(str(w), True, accent if is_active else TEXT_MAIN)
-            s.blit(wt, wt.get_rect(center=w_rect.center))
-
-        # Smooth focus halo around current node
-        hx, hy = to_px(*self.graph_cursor)
-        pygame.draw.circle(s, soft, (hx, hy), 30)
-        pygame.draw.circle(s, accent, (hx, hy), 30, 2)
-
-        # Draw nodes
-        for name, (nx, ny) in pos_map.items():
-            px, py = to_px(nx, ny)
-            is_cur = (name == cur_node)
-            is_start = (name == preset["start"])
-            is_goal = (name == preset["goal"])
-            is_vis = (name in visited_nodes)
-
-            if is_cur:
-                bg, bd, fg = accent, accent, CARD_BG
-            elif is_goal:
-                bg, bd, fg = CLEAN_BG, CLEAN_BORDER, CLEAN_TEXT
-            elif is_vis:
-                bg, bd, fg = soft, accent, accent
-            else:
-                bg, bd, fg = CARD_BG, BORDER_DARK, TEXT_MAIN
-
-            pygame.draw.circle(s, (200, 193, 180), (px, py + 3), 23)
-            pygame.draw.circle(s, bg, (px, py), 23)
-            pygame.draw.circle(s, bd, (px, py), 23, 2)
-
-            short_lbl = name[:4] if len(name) > 4 else name
-            nt = self.f_btn.render(short_lbl, True, fg)
-            s.blit(nt, nt.get_rect(center=(px, py)))
-
-            if is_start or is_goal:
-                tag = "START" if is_start else "GOAL"
-                t_col = PRIMARY if is_start else CLEAN_TEXT
-                tt = self.f_small.render(tag, True, t_col)
-                s.blit(tt, tt.get_rect(center=(px, py - 32)))
-
-    def toggle_vac_pos(self):
-        p, a, b = self.starts["vacuum"]
-        self.starts["vacuum"] = ("B" if p == "A" else "A", a, b)
-        self.run_search(auto_play=False)
-
-    def toggle_vac_a(self):
-        p, a, b = self.starts["vacuum"]
-        self.starts["vacuum"] = (p, "Clean" if a == "Dirty" else "Dirty", b)
-        self.run_search(auto_play=False)
-
-    def toggle_vac_b(self):
-        p, a, b = self.starts["vacuum"]
-        self.starts["vacuum"] = (p, a, "Clean" if b == "Dirty" else "Dirty")
-        self.run_search(auto_play=False)
-
-    def set_puzzle_start(self, val):
-        self.starts["puzzle8"] = val
-        self.run_search(auto_play=False)
-
-    def scrub_to_mouse(self, mx):
-        if not self.frames:
-            return
-        ratio = max(0.0, min(1.0, (mx - self.scrub_rect.x) / max(1, self.scrub_rect.w)))
-        self.go_to(round(ratio * (len(self.frames) - 1)))
-
-    def _handle_events(self):
-        prob_keys = list(PROBLEMS.keys())
-        for ev in pygame.event.get():
-            if ev.type == pygame.QUIT:
-                return False
-            elif ev.type == pygame.MOUSEBUTTONDOWN and ev.button == 1:
-                mx, my = ev.pos
-                if self.scrub_rect.inflate(10, 14).collidepoint(mx, my):
-                    self.dragging_scrub = True
-                    self.scrub_to_mouse(mx)
-                    continue
-                for rect, cb in self.buttons:
-                    if rect.collidepoint(mx, my):
-                        cb()
-                        break
-                for rect, aid in self.compare_rects:
-                    if rect.collidepoint(mx, my):
-                        self.select_algo(aid)
-                        break
-            elif ev.type == pygame.MOUSEBUTTONUP and ev.button == 1:
-                self.dragging_scrub = False
-            elif ev.type == pygame.MOUSEMOTION and self.dragging_scrub:
-                self.scrub_to_mouse(ev.pos[0])
-            elif ev.type == pygame.KEYDOWN:
-                if ev.key == pygame.K_SPACE:
-                    self.toggle_play()
-                elif ev.key == pygame.K_RIGHT:
-                    self.go_to(self.idx + 1)
-                elif ev.key == pygame.K_LEFT:
-                    self.go_to(self.idx - 1)
-                elif ev.key == pygame.K_TAB:
-                    nxt_i = (prob_keys.index(self.problem_id) + 1) % len(prob_keys)
-                    self.select_problem(prob_keys[nxt_i])
-        return True
-
-    def run(self):
-        running = True
-        while running:
-            dt = self.clock.tick(FPS) / 1000.0
-            running = self._handle_events()
-            self.update(dt)
-            self.render()
-        pygame.quit()
-
-    async def run_async(self):
-        running = True
-        while running:
-            dt = self.clock.tick(FPS) / 1000.0
-            running = self._handle_events()
-            self.update(dt)
-            self.render()
-            await asyncio.sleep(0)
-        pygame.quit()
-
-
-if __name__ == "__main__":
-    asyncio.run(App().run_async())
+def launch(problem_id, algorithm_ids):
+    """Open the window for one problem and a group of algorithms (blocks until closed)."""
+    SearchApp(problem_id, algorithm_ids).run()

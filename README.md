@@ -51,8 +51,15 @@ AI_algorithms/
 │   ├── problems.py                 # Problem definitions and graph presets
 │   └── web_bridge.py               # JSON bridge used by the web interface
 ├── desktop/                        # Desktop interface (pygame)
-│   ├── main.py                     # Entry point
-│   └── visualizer.py
+│   ├── core/                       # Shared window, theme and algorithm registry
+│   ├── vacuum/                     # Vacuum Cleaner windows (one file per algorithm group)
+│   │   ├── bfs_dfs.py
+│   │   ├── ucs_dls.py
+│   │   └── ids_greedy_astar.py
+│   └── puzzle8/                    # 8-Puzzle windows
+│       ├── bfs_dfs.py
+│       ├── ucs_dls.py
+│       └── ids_greedy_astar.py
 ├── .github/workflows/deploy.yml    # Builds and deploys to GitHub Pages
 ├── requirements.txt                # Desktop dependencies
 └── .gitignore
@@ -72,14 +79,17 @@ Then open <http://localhost:8000>. The first load downloads the Pyodide runtime 
 
 ### Desktop version
 
-Requires Python 3 with pygame (see `requirements.txt`).
+Requires Python 3 with pygame (see `requirements.txt`). Each window shows one problem and one group of algorithms. Run the command from the repository root so that the `ai_search` package is found.
 
 ```bash
 pip install -r requirements.txt
-python -m desktop.main
+python -m desktop.vacuum.bfs_dfs            # Vacuum Cleaner — BFS, DFS
+python -m desktop.vacuum.ucs_dls            # Vacuum Cleaner — UCS, DLS
+python -m desktop.vacuum.ids_greedy_astar   # Vacuum Cleaner — IDS, Greedy, A*
+python -m desktop.puzzle8.bfs_dfs           # 8-Puzzle — BFS, DFS
+python -m desktop.puzzle8.ucs_dls           # 8-Puzzle — UCS, DLS
+python -m desktop.puzzle8.ids_greedy_astar  # 8-Puzzle — IDS, Greedy, A*
 ```
-
-Run the command from the repository root so that the `ai_search` package is found.
 
 ## How it works
 
