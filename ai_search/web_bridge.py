@@ -16,7 +16,7 @@ from ai_search.algorithms.dls import DLS
 from ai_search.algorithms.greedy import Greedy
 from ai_search.algorithms.ids import IDS
 from ai_search.algorithms.ucs import UCS
-from ai_search.problems import GRAPH_PRESETS, PROBLEMS, Puzzle8Problem, VacuumProblem, WeightedGraphProblem
+from ai_search.problems import PROBLEMS, Puzzle8Problem, VacuumProblem
 
 ALGORITHMS = {
     "BFS": {
@@ -64,15 +64,11 @@ ALGORITHMS = {
 }
 
 
-def _problem(problem_id, preset):
-    if problem_id == "graph":
-        WeightedGraphProblem.set_preset(preset)
+def _problem(problem_id):
     return PROBLEMS[problem_id]
 
 
-def _start(problem_id, start, preset):
-    if problem_id == "graph":
-        return GRAPH_PRESETS[preset]["start"]
+def _start(start):
     return tuple(start)
 
 
@@ -98,7 +94,7 @@ def _search_frames(problem_id, res, algo_id, start):
     structure = ALGORITHMS[algo_id]["structure"]
     frames = []
     for k, t in enumerate(res["trace"]):
-        where = t["state"] if problem_id == "graph" else f"Depth {t['depth']}"
+        where = f"Depth {t['depth']}"
         extra = ""
         if "f" in t:
             extra = f" · f={t['f']} (g={t['g']}+h={t['h']})"
@@ -116,7 +112,7 @@ def _search_frames(problem_id, res, algo_id, start):
             "label": f"Expanding #{k + 1} ({where}) · {structure}: {t['frontier_size']}{extra}{cut_part}",
         })
 
-    if res["found"] and problem_id != "graph":
+    if res["found"]:
         frames.append({
             "state": res["path"][-1],
             "action": res["actions"][-1] if res["actions"] else None,
@@ -151,16 +147,14 @@ def _solution_frames(problem_id, problem, res):
             label = problem.format_start(s)
         else:
             label = problem.format_step(act, i, i == len(path) - 1)
-            if problem_id == "graph":
-                label += f" (Cost: {cum})"
         frames.append({"state": s, "action": act, "hl": hl, "cost": cum, "label": label})
     return frames
 
 
-def analyze(problem_id, algo_id, start=None, dls_limit=3, preset="classic"):
+def analyze(problem_id, algo_id, start=None, dls_limit=3):
     """Chạy thuật toán đang chọn + so sánh cả 4 thuật toán trên cùng bài toán."""
-    problem = _problem(problem_id, preset)
-    st = _start(problem_id, start, preset)
+    problem = _problem(problem_id)
+    st = _start(start)
 
     res = _run(algo_id, problem, st, dls_limit)
 
@@ -213,7 +207,7 @@ def analyze(problem_id, algo_id, start=None, dls_limit=3, preset="classic"):
 
 
 def info():
-    """Dữ liệu cấu hình để giao diện dựng các nút và sơ đồ đồ thị."""
+    """Dữ liệu cấu hình để giao diện dựng các nút và trạng thái mặc định."""
     return {
         "problems": [{"id": pid, "name": cls.name} for pid, cls in PROBLEMS.items()],
         "algorithms": [
@@ -223,16 +217,6 @@ def info():
         "vacuum_default": list(VacuumProblem.default_start),
         "puzzle_default": list(Puzzle8Problem.default_start),
         "puzzle_goal": list(Puzzle8Problem.goal),
-        "graph_presets": {
-            key: {
-                "name": p["name"],
-                "start": p["start"],
-                "goal": p["goal"],
-                "pos": {n: list(xy) for n, xy in p["pos"].items()},
-                "edges": [list(e) for e in p["edges"]],
-            }
-            for key, p in GRAPH_PRESETS.items()
-        },
     }
 
 

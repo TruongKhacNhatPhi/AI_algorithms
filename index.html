@@ -28,7 +28,7 @@
         display:grid;place-items:center;flex:none}
   .brand h1{font-size:21px}
   .brand p{margin:2px 0 0;color:var(--muted);font-size:13px}
-  .algo-pill{margin-left:auto;padding:6px 12px;border-radius:16px;font-size:11px;font-weight:700;
+  .algo-pill{padding:6px 12px;border-radius:16px;font-size:11px;font-weight:700;
              color:var(--ac,var(--primary));background:var(--acs,var(--primary-soft));
              border:1px solid var(--ac,var(--primary))}
 
@@ -96,26 +96,44 @@
   .tile.moved .face{fill:#ECEAFA;stroke:#818CF8}
   .tile.moved .tile-txt{fill:var(--primary)}
 
-  /* graph */
-  .edge{stroke:var(--line-dark);stroke-width:2;stroke-linecap:round}
-  .edge.on{stroke:var(--ac);stroke-width:5}
-  .wbg{fill:var(--card);stroke:var(--line-dark);stroke-width:1}
-  .wbg.on{fill:var(--acs);stroke:var(--ac)}
-  .wtx{font-size:11px;font-weight:700;text-anchor:middle;dominant-baseline:central;fill:var(--text)}
-  .wtx.on{fill:var(--ac)}
-  .halo{fill:var(--acs);stroke:var(--ac);stroke-width:2}
-  .node .shadow{fill:#C8C1B4}
-  .node .body{fill:var(--card);stroke:var(--line-dark);stroke-width:2}
-  .node .nlabel{font-size:13px;font-weight:700;text-anchor:middle;dominant-baseline:central;fill:var(--text)}
-  .node.vis .body{fill:var(--acs);stroke:var(--ac)}
-  .node.vis .nlabel{fill:var(--ac)}
-  .node.goal .body{fill:var(--clean-bg);stroke:var(--clean-border)}
-  .node.goal .nlabel{fill:var(--clean-text)}
-  .node.cur .body{fill:var(--ac);stroke:var(--ac)}
-  .node.cur .nlabel{fill:var(--card)}
-  .tag{font-size:11px;font-weight:700;text-anchor:middle}
-  .tag.start{fill:var(--primary)}
-  .tag.goal{fill:var(--clean-text)}
+  /* ---------- home: problem picker ---------- */
+  [hidden]{display:none !important}
+  .home{padding:40px 0 8px}
+  .home-intro{max-width:640px}
+  .home-intro .lbl{color:var(--primary)}
+  .home-intro h2{font-size:30px;line-height:1.2;margin:8px 0 10px;letter-spacing:-.01em}
+  .home-intro p{margin:0;color:var(--muted);font-size:15px;line-height:1.55}
+  .picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:28px}
+  @media (max-width:760px){.picker{grid-template-columns:1fr}}
+  .pick{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;
+        background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;
+        transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+  .pick:hover{transform:translateY(-3px);border-color:var(--line-dark);
+              box-shadow:0 12px 28px -14px rgba(36,34,31,.35)}
+  .pick:focus-visible{outline:3px solid var(--primary);outline-offset:3px}
+  .pick-art{background:var(--arena);border-bottom:1px solid var(--line);display:block}
+  .pick-art svg{display:block;width:100%;height:auto}
+  .pick-body{padding:18px 20px 20px;display:flex;flex-direction:column;gap:8px;flex:1}
+  .pick-num{font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--muted)}
+  .pick-body h3{margin:0;font-size:20px}
+  .pick-body p{margin:0;color:var(--muted);line-height:1.5}
+  .pick-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+  .chip{font-size:11px;font-weight:700;padding:3px 9px;border-radius:10px;
+        background:var(--surface);border:1px solid var(--line);color:var(--muted)}
+  .pick-go{margin-top:auto;padding-top:12px;font-weight:700;color:var(--primary);
+           display:flex;align-items:center;gap:6px}
+  .pick-go span{transition:transform .18s ease}
+  .pick:hover .pick-go span{transform:translateX(4px)}
+  .algo-list{margin-top:28px;color:var(--muted);font-size:13px}
+  .algo-list b{color:var(--text)}
+
+  /* ---------- workspace header ---------- */
+  .crumb{display:flex;align-items:center;gap:10px}
+  .crumb .sep{color:var(--line-dark)}
+  .crumb .cur-name{font-weight:700;font-size:15px}
+  .back{display:inline-flex;align-items:center;gap:6px}
+  .brand-link{all:unset;cursor:pointer;display:flex;align-items:center;gap:12px}
+  .brand-link:focus-visible{outline:3px solid var(--primary);outline-offset:4px;border-radius:10px}
 
   /* ---------- playback ---------- */
   .pb{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
@@ -156,24 +174,104 @@
 <div class="wrap">
 
   <header>
-    <div class="logo">
-      <svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="#FAF8F4" stroke-width="2">
-        <circle cx="13" cy="6" r="3"/><circle cx="6" cy="20" r="3"/><circle cx="20" cy="20" r="3"/>
-        <path d="M12 9 L8 17 M14 9 L18 17"/>
-      </svg>
+    <a href="#" class="brand-link" title="Back to problem selection">
+      <div class="logo">
+        <svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="#FAF8F4" stroke-width="2">
+          <circle cx="13" cy="6" r="3"/><circle cx="6" cy="20" r="3"/><circle cx="20" cy="20" r="3"/>
+          <path d="M12 9 L8 17 M14 9 L18 17"/>
+        </svg>
+      </div>
+      <div class="brand">
+        <h1>AI Search Algorithms</h1>
+        <p>Interactive Problem &amp; Algorithm Visualizer</p>
+      </div>
+    </a>
+    <div id="crumb" class="crumb" hidden>
+      <span class="sep">/</span>
+      <span id="cur-name" class="cur-name"></span>
     </div>
-    <div class="brand">
-      <h1>AI Search Algorithms</h1>
-      <p>Unified Interactive Problem &amp; Algorithm Visualizer</p>
-    </div>
-    <div id="tabs" class="seg">
-      <button class="btn" disabled>Vacuum Cleaner</button>
-      <button class="btn" disabled>8-Puzzle</button>
-      <button class="btn" disabled>Weighted Graph</button>
-    </div>
-    <div id="algo-pill" class="algo-pill"></div>
+    <a id="back" href="#" class="btn back" style="margin-left:auto" hidden>&larr; All problems</a>
+    <div id="algo-pill" class="algo-pill" hidden></div>
   </header>
 
+  <!-- ===== Home: choose a problem ===== -->
+  <main id="home" class="home">
+    <div class="home-intro">
+      <span class="lbl">Step 1 · Choose a problem</span>
+      <h2>Which problem do you want to solve?</h2>
+      <p>Pick a problem below. Inside, you can choose a search algorithm, configure the start state,
+         and watch the solution path or the full search trace step by step.</p>
+    </div>
+
+    <div class="picker">
+      <a class="pick" href="#vacuum">
+        <span class="pick-art">
+          <svg viewBox="0 0 480 220" aria-hidden="true">
+            <rect x="20" y="20" width="210" height="180" rx="14" fill="#F8EAD8" stroke="#E5B887" stroke-width="2"/>
+            <rect x="250" y="20" width="210" height="180" rx="14" fill="#E6F2EA" stroke="#9FD1AF" stroke-width="2"/>
+            <text x="38" y="48" font-size="14" font-weight="700" fill="#24221F">Room A</text>
+            <text x="268" y="48" font-size="14" font-weight="700" fill="#24221F">Room B</text>
+            <rect x="158" y="34" width="58" height="22" rx="11" fill="#F4D8BA"/>
+            <text x="187" y="49" font-size="11" font-weight="700" fill="#9A3412" text-anchor="middle">Dirty</text>
+            <rect x="388" y="34" width="58" height="22" rx="11" fill="#D2EBDA"/>
+            <text x="417" y="49" font-size="11" font-weight="700" fill="#1C5E37" text-anchor="middle">Clean</text>
+            <circle cx="70" cy="165" r="5" fill="#C26120"/><circle cx="190" cy="150" r="5" fill="#C26120"/>
+            <circle cx="175" cy="88" r="4" fill="#C26120"/><circle cx="60" cy="95" r="4" fill="#C26120"/>
+            <g transform="translate(125 122)">
+              <circle cy="5" r="36" fill="#CDC6B8"/><circle r="35" fill="#32302D"/><circle r="28" fill="#FAF8F4"/>
+              <path d="M 24.5 13.4 A 28 28 0 0 1 -24.6 13.3" fill="none" stroke="#4338CA" stroke-width="3.5" stroke-linecap="round"/>
+              <circle r="11" fill="#E8E6F8" stroke="#4338CA" stroke-width="2"/><circle r="4" fill="#4338CA"/>
+            </g>
+          </svg>
+        </span>
+        <span class="pick-body">
+          <span class="pick-num">PROBLEM 01</span>
+          <h3>Vacuum Cleaner</h3>
+          <p>Two rooms and one robot. Find the sequence of <b>Left</b>, <b>Right</b> and <b>Suck</b>
+             actions that leaves both rooms clean.</p>
+          <span class="pick-meta">
+            <span class="chip">8 states</span><span class="chip">3 actions</span><span class="chip">Configurable start</span>
+          </span>
+          <span class="pick-go">Open problem <span>&rarr;</span></span>
+        </span>
+      </a>
+
+      <a class="pick" href="#puzzle8">
+        <span class="pick-art">
+          <svg viewBox="0 0 480 220" aria-hidden="true">
+            <rect x="139" y="9" width="202" height="202" rx="14" fill="#D8D1C4" stroke="#C5BDB0"/>
+            <g font-size="22" font-weight="700" text-anchor="middle">
+              <g transform="translate(149 19)"><rect y="2" width="58" height="58" rx="8" fill="#95C9A6"/><rect width="58" height="58" rx="8" fill="#DFF0E4" stroke="#9FD1AF" stroke-width="2"/><text x="29" y="37" fill="#1C5E37">1</text></g>
+              <g transform="translate(211 19)"><rect y="2" width="58" height="58" rx="8" fill="#95C9A6"/><rect width="58" height="58" rx="8" fill="#DFF0E4" stroke="#9FD1AF" stroke-width="2"/><text x="29" y="37" fill="#1C5E37">2</text></g>
+              <g transform="translate(273 19)"><rect y="2" width="58" height="58" rx="8" fill="#95C9A6"/><rect width="58" height="58" rx="8" fill="#DFF0E4" stroke="#9FD1AF" stroke-width="2"/><text x="29" y="37" fill="#1C5E37">3</text></g>
+              <g transform="translate(149 81)"><rect y="2" width="58" height="58" rx="8" fill="#95C9A6"/><rect width="58" height="58" rx="8" fill="#DFF0E4" stroke="#9FD1AF" stroke-width="2"/><text x="29" y="37" fill="#1C5E37">4</text></g>
+              <rect x="211" y="81" width="58" height="58" rx="8" fill="#EEEAE0" stroke="#C8C0B2"/>
+              <g transform="translate(273 81)"><rect y="2" width="58" height="58" rx="8" fill="#A5B4FC"/><rect width="58" height="58" rx="8" fill="#ECEAFA" stroke="#818CF8" stroke-width="2"/><text x="29" y="37" fill="#4338CA">5</text></g>
+              <g transform="translate(149 143)"><rect y="2" width="58" height="58" rx="8" fill="#95C9A6"/><rect width="58" height="58" rx="8" fill="#DFF0E4" stroke="#9FD1AF" stroke-width="2"/><text x="29" y="37" fill="#1C5E37">7</text></g>
+              <g transform="translate(211 143)"><rect y="2" width="58" height="58" rx="8" fill="#95C9A6"/><rect width="58" height="58" rx="8" fill="#DFF0E4" stroke="#9FD1AF" stroke-width="2"/><text x="29" y="37" fill="#1C5E37">8</text></g>
+              <g transform="translate(273 143)"><rect y="2" width="58" height="58" rx="8" fill="#CFC7B8"/><rect width="58" height="58" rx="8" fill="#FFFDF9" stroke="#C5BDB0" stroke-width="2"/><text x="29" y="37" fill="#24221F">6</text></g>
+            </g>
+          </svg>
+        </span>
+        <span class="pick-body">
+          <span class="pick-num">PROBLEM 02</span>
+          <h3>8-Puzzle</h3>
+          <p>Slide the tiles on a 3&times;3 board into the goal order. Start from a preset or a
+             random shuffle, with a built-in solvability check.</p>
+          <span class="pick-meta">
+            <span class="chip">181,440 states</span><span class="chip">4 moves</span><span class="chip">Shuffle &amp; presets</span>
+          </span>
+          <span class="pick-go">Open problem <span>&rarr;</span></span>
+        </span>
+      </a>
+    </div>
+
+    <p class="algo-list">Step 2, inside each problem: choose an algorithm —
+      <b>BFS</b> · <b>DFS</b> · <b>UCS</b> · <b>DLS</b> · <b>IDS</b> · <b>Greedy</b> · <b>A*</b></p>
+  </main>
+
+  <!-- ===== Workspace: one problem, choose the algorithm ===== -->
+  <div id="workspace" hidden>
   <div class="grid">
     <section class="card">
       <div class="toolbar">
@@ -251,6 +349,7 @@
       <tbody id="cmp"></tbody>
     </table>
   </section>
+  </div>
 
   <p id="bar" class="bar">Loading Python runtime (Pyodide)…</p>
 </div>
@@ -261,6 +360,9 @@
    Giao diện: HTML/CSS/JS. Thuật toán: Python (problems.py, bfs.py,
    dfs.py, dls.py, ucs.py) chạy trong trình duyệt nhờ Pyodide, thông
    qua cầu nối web_bridge.py. Không cần server Python.
+
+   Trang chủ (#home) cho chọn bài toán; #vacuum / #puzzle8 mở trang
+   làm việc của bài đó, nơi người dùng chọn thuật toán.
    ================================================================== */
 
 const PY_PACKAGE = 'ai_search';
@@ -291,13 +393,16 @@ const PUZZLE_CELL = 94;   // khoảng cách ô 8-puzzle trong SVG (86 + 8)
 const PUZZLE_X = 271, PUZZLE_Y = 31;
 const VAC_CENTER = { A: 208, B: 608 }, VAC_Y = 168;
 
+const PROBLEM_NAMES = { vacuum: 'Vacuum Cleaner', puzzle8: '8-Puzzle' };
+const SITE_TITLE = 'AI Search Algorithms — Visualizer';
+
 const S = {
   runner: null, info: null,
-  problem: 'graph', algo: 'UCS', dls: 3, preset: 'classic',
+  problem: null, algo: 'BFS', dls: 3,
   vac: ['A', 'Dirty', 'Dirty'], puz: null,
   data: null, mode: 'search', frames: [], idx: 0,
   playing: false, speed: 420, timer: null,
-  arenaKey: '', refs: {},
+  arenaKey: '',
 };
 
 const $ = (id) => document.getElementById(id);
@@ -351,7 +456,7 @@ async function boot() {
     }, lbl)));
 
     document.querySelectorAll('[data-py]').forEach((b) => { b.disabled = false; });
-    analyze();
+    if (S.problem) analyze();
     setBar('Ready. Python (Pyodide) is running in your browser — no server needed.');
   } catch (err) {
     console.error(err);
@@ -363,22 +468,13 @@ function setBar(text) { $('bar').textContent = text; }
 
 /* ---------- state transitions ---------- */
 function startState() {
-  if (S.problem === 'vacuum') return S.vac;
-  if (S.problem === 'puzzle8') return S.puz;
-  return null;   // graph start comes from the preset on the Python side
-}
-
-function defaultState() {
-  if (S.problem === 'vacuum') return S.vac;
-  if (S.problem === 'puzzle8') return S.puz;
-  return S.info.graph_presets[S.preset].start;
+  return S.problem === 'vacuum' ? S.vac : S.puz;
 }
 
 function analyze(autoPlay = false) {
   stopPlay();
   S.data = call('analyze', {
-    problem_id: S.problem, algo_id: S.algo, start: startState(),
-    dls_limit: S.dls, preset: S.preset,
+    problem_id: S.problem, algo_id: S.algo, start: startState(), dls_limit: S.dls,
   });
   S.mode = S.data.result.found ? 'solution' : 'search';
   S.idx = 0;
@@ -390,9 +486,36 @@ function analyze(autoPlay = false) {
   render();
 }
 
-function setProblem(id) { if (S.problem !== id) { S.problem = id; analyze(); } }
+/* ---------- routing: #vacuum / #puzzle8 open a problem, empty hash = home ---------- */
+function route() {
+  const id = location.hash.slice(1);
+  const problem = PROBLEM_NAMES[id] ? id : null;
+  const inProblem = problem !== null;
+
+  $('home').hidden = inProblem;
+  $('workspace').hidden = !inProblem;
+  $('crumb').hidden = !inProblem;
+  $('back').hidden = !inProblem;
+  $('algo-pill').hidden = !inProblem || !S.data;
+  document.title = inProblem ? `${PROBLEM_NAMES[problem]} — ${SITE_TITLE}` : SITE_TITLE;
+
+  if (!inProblem) {
+    stopPlay();
+    S.problem = null;
+    S.data = null;
+    window.scrollTo(0, 0);
+    return;
+  }
+  $('cur-name').textContent = PROBLEM_NAMES[problem];
+  if (S.problem !== problem) {
+    S.problem = problem;
+    S.data = null;
+    window.scrollTo(0, 0);
+    if (S.runner) analyze();   // before Pyodide is ready, boot() runs it
+  }
+}
+
 function setAlgo(id) { S.algo = id; analyze(); }
-function setPreset(key) { S.preset = key; analyze(); }
 function setDls(delta) { S.dls = Math.max(0, Math.min(50, S.dls + delta)); analyze(); }
 
 function setMode(m) {
@@ -445,22 +568,15 @@ function stopPlay() {
 /* ---------- rendering ---------- */
 function render() {
   if (!S.data) return;
-  renderTabs();
+  $('algo-pill').hidden = false;
   renderAlgo();
   renderSetup();
-  const frame = S.frames[S.idx] || { state: defaultState(), action: null, hl: -1, label: 'Ready.' };
+  const frame = S.frames[S.idx] || { state: startState(), action: null, hl: -1, label: 'Ready.' };
   renderArena(frame);
   renderPlayback();
   renderMetrics();
   renderHistory();
   renderCompare();
-}
-
-function renderTabs() {
-  $('tabs').replaceChildren(...S.info.problems.map((p) => el('button', {
-    class: 'btn' + (p.id === S.problem ? ' on' : ''),
-    onclick: () => setProblem(p.id),
-  }, p.name)));
 }
 
 function renderAlgo() {
@@ -492,7 +608,7 @@ function renderSetup() {
     kids.push(el('button', {
       class: statusClass(b), onclick: () => { S.vac = [pos, a, b === 'Dirty' ? 'Clean' : 'Dirty']; analyze(); },
     }, `Room B: ${b}`));
-  } else if (S.problem === 'puzzle8') {
+  } else {
     const inv = S.data.inversions;
     const ok = inv % 2 === 0;
     kids.push(el('span', { class: 'lbl' }, 'Presets'));
@@ -500,13 +616,6 @@ function renderSetup() {
     kids.push(el('button', { class: 'btn', onclick: () => { S.puz = call('shuffle', { moves: 6 }); analyze(); } }, '6 Steps'));
     kids.push(el('button', { class: 'btn', onclick: () => { S.puz = call('shuffle', { moves: 24 }); analyze(); } }, 'Shuffle'));
     kids.push(el('span', { class: 'valid ' + (ok ? 'ok' : 'bad') }, ok ? `Valid (${inv})` : `Unsolvable (${inv})`));
-  } else {
-    kids.push(el('span', { class: 'lbl' }, 'Graph map'));
-    for (const [key, p] of Object.entries(S.info.graph_presets)) {
-      kids.push(el('button', {
-        class: 'btn' + (key === S.preset ? ' on' : ''), onclick: () => setPreset(key),
-      }, p.name));
-    }
   }
   $('setup').replaceChildren(...kids);
 }
@@ -514,20 +623,17 @@ function renderSetup() {
 /* ---------- arena (SVG) ---------- */
 function renderArena(frame) {
   const svg = $('arena');
-  const key = S.problem + (S.problem === 'graph' ? ':' + S.preset : '');
-  if (S.arenaKey !== key) {
-    S.arenaKey = key;
+  if (S.arenaKey !== S.problem) {
+    S.arenaKey = S.problem;
     if (S.problem === 'vacuum') buildVacuum(svg);
-    else if (S.problem === 'puzzle8') buildPuzzle(svg);
-    else buildGraph(svg, S.info.graph_presets[S.preset]);
+    else buildPuzzle(svg);
   }
   const st = ALGO_STYLE[S.algo];
   svg.style.setProperty('--ac', st.accent);
   svg.style.setProperty('--acs', st.soft);
 
   if (S.problem === 'vacuum') updateVacuum(frame);
-  else if (S.problem === 'puzzle8') updatePuzzle(frame);
-  else updateGraph(frame, S.info.graph_presets[S.preset]);
+  else updatePuzzle(frame);
 
   $('caption').textContent = frame.label;
 }
@@ -614,80 +720,6 @@ function updatePuzzle(frame) {
   });
 }
 
-/* weighted graph */
-function buildGraph(svg, g) {
-  const P = ([nx, ny]) => [56 + nx * 704, 38 + ny * 260];
-  let lines = '', badges = '';
-  g.edges.forEach(([u, v, w]) => {
-    const [x1, y1] = P(g.pos[u]);
-    const [x2, y2] = P(g.pos[v]);
-    const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
-    lines += `<line class="edge" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
-    badges += `<rect class="wbg" x="${mx - 14}" y="${my - 11}" width="28" height="22" rx="6"/>`
-            + `<text class="wtx" x="${mx}" y="${my}">${w}</text>`;
-  });
-  const nodes = Object.keys(g.pos).map((n) => {
-    const [x, y] = P(g.pos[n]);
-    const tag = n === g.start ? '<text class="tag start" y="-32">START</text>'
-              : n === g.goal ? '<text class="tag goal" y="-32">GOAL</text>' : '';
-    return `<g class="node" data-n="${n}" transform="translate(${x} ${y})">
-      <circle class="shadow" cy="3" r="23"/><circle class="body" r="23"/>
-      <text class="nlabel">${n.slice(0, 4)}</text>${tag}</g>`;
-  }).join('');
-  svg.innerHTML = `
-    <rect x="0" y="0" width="816" height="336" rx="12" fill="#E6E0D4"/>
-    ${lines}${badges}
-    <g id="halo" class="glide"><circle class="halo" r="30"/></g>
-    ${nodes}`;
-  S.refs = {
-    edges: [...svg.querySelectorAll('line.edge')],
-    wbg: [...svg.querySelectorAll('rect.wbg')],
-    wtx: [...svg.querySelectorAll('text.wtx')],
-    nodes: [...svg.querySelectorAll('g.node')],
-    halo: svg.querySelector('#halo'),
-    P,
-  };
-}
-
-function updateGraph(frame, g) {
-  const { edges, wbg, wtx, nodes, halo, P } = S.refs;
-  const st = frame.state;
-  const path = S.data.result.path;
-  const solved = S.mode === 'solution' && S.data.result.found;
-
-  const activeEdges = new Set();
-  if (solved) {
-    for (let i = 0; i < Math.min(S.idx, path.length - 1); i++) {
-      activeEdges.add(path[i] + '|' + path[i + 1]);
-      activeEdges.add(path[i + 1] + '|' + path[i]);
-    }
-  }
-  const visited = new Set();
-  if (S.mode === 'search') {
-    for (let k = 0; k <= S.idx && k < S.frames.length; k++) visited.add(S.frames[k].state);
-  } else if (solved) {
-    for (let k = 0; k <= Math.min(S.idx, path.length - 1); k++) visited.add(path[k]);
-  }
-
-  g.edges.forEach(([u, v], i) => {
-    const on = activeEdges.has(u + '|' + v);
-    edges[i].classList.toggle('on', on);
-    wbg[i].classList.toggle('on', on);
-    wtx[i].classList.toggle('on', on);
-  });
-
-  nodes.forEach((node) => {
-    const n = node.dataset.n;
-    const cls = n === st ? 'cur' : n === g.goal ? 'goal' : visited.has(n) ? 'vis' : '';
-    node.setAttribute('class', 'node' + (cls ? ' ' + cls : ''));
-  });
-
-  if (g.pos[st]) {
-    const [x, y] = P(g.pos[st]);
-    halo.style.transform = `translate(${x}px, ${y}px)`;
-  }
-}
-
 /* ---------- playback ---------- */
 function wirePlayback() {
   $('b-first').onclick = () => go(0);
@@ -704,7 +736,7 @@ function wirePlayback() {
   $('refresh').onclick = () => analyze();
 
   document.addEventListener('keydown', (e) => {
-    if (!S.data) return;
+    if (!S.data || !S.problem) return;
     if (e.target.tagName === 'INPUT' && e.target.type !== 'range') return;
     if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
     else if (e.key === 'ArrowRight') go(S.idx + 1);
@@ -797,6 +829,8 @@ function renderCompare() {
   }));
 }
 
+window.addEventListener('hashchange', route);
+route();
 boot();
 </script>
 </body>

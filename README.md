@@ -1,6 +1,6 @@
 # AI Search Algorithms — Interactive Visualizer
 
-An interactive visualizer for search algorithms — uninformed (**BFS**, **DFS**, **UCS**, **DLS**, **IDS**) and informed (**Greedy**, **A\***) — applied to three classic problems. Step through each algorithm's expansion order, compare them side by side, and see where they differ in optimality, memory use and completeness.
+An interactive visualizer for search algorithms — uninformed (**BFS**, **DFS**, **UCS**, **DLS**, **IDS**) and informed (**Greedy**, **A\***) — applied to two classic problems: **Vacuum Cleaner** and **8-Puzzle**. Step through each algorithm's expansion order, compare them side by side, and see where they differ in optimality, memory use and completeness.
 
 **Live demo:** https://truongkhacnhatphi.github.io/AI_algorithms/
 
@@ -10,15 +10,16 @@ The search logic is plain Python. The web interface is static HTML, and it runs 
 
 ## Features
 
-- **Three problems**
+- **Problem picker** — the home page shows the two problems; open one, then choose an algorithm inside.
+  Each problem has its own link (`#vacuum`, `#puzzle8`).
+- **Two problems**
   - *Vacuum Cleaner* — two rooms, robot position and dirt are configurable.
   - *8-Puzzle* — presets, random shuffles, and a solvability check.
-  - *Weighted Graph* — "Classic Trap" and "Romania Map" presets, with edge costs.
 - **Seven algorithms** — BFS, DFS, UCS, DLS (adjustable depth limit), IDS, Greedy Best-First and A\*.
 - **Two views** — *Solution Path* (the final route) and *Search Trace* (every node expanded).
 - **Playback controls** — step, play/pause, scrub, and four speeds. Keyboard: `Space` to play/pause, `←` / `→` to step.
 - **Metrics** — solution length, total path cost, nodes expanded and generated, maximum frontier size, and runtime.
-- **Comparison table** — all four algorithms on the current problem, with optimal values highlighted. Click a row to load that algorithm.
+- **Comparison table** — all seven algorithms on the current problem, with optimal values highlighted. Click a row to load that algorithm.
 
 ## Algorithms
 
@@ -32,7 +33,7 @@ The search logic is plain Python. The web interface is static HTML, and it runs 
 | **Greedy** — Greedy Best-First Search | Priority queue by h(n) | No (on infinite spaces) | No | O(b^m) | O(b^m) |
 | **A\*** — A* Search | Priority queue by f(n) = g(n) + h(n) | Yes | Yes (admissible h) | O(b^d) worst case | O(b^d) worst case |
 
-`b` = branching factor, `d` = depth of the shallowest goal, `m` = maximum depth, `l` = depth limit, `g(n)` = path cost so far, `h(n)` = heuristic estimate, `C\*` = optimal cost, `ε` = minimum step cost. Greedy and A\* use the heuristic defined for each problem: Manhattan distance for 8-Puzzle, dirty-room count for Vacuum, and a per-node estimate (straight-line distance in the Romania preset) for the weighted graph.
+`b` = branching factor, `d` = depth of the shallowest goal, `m` = maximum depth, `l` = depth limit, `g(n)` = path cost so far, `h(n)` = heuristic estimate, `C\*` = optimal cost, `ε` = minimum step cost. Greedy and A\* use the heuristic defined for each problem: Manhattan distance for 8-Puzzle and dirty-room count for Vacuum.
 
 ## Project structure
 
@@ -48,7 +49,7 @@ AI_algorithms/
 │   │   ├── greedy.py
 │   │   ├── ids.py
 │   │   └── ucs.py
-│   ├── problems.py                 # Problem definitions and graph presets
+│   ├── problems.py                 # Problem definitions (Vacuum, 8-Puzzle)
 │   └── web_bridge.py               # JSON bridge used by the web interface
 ├── desktop/                        # Desktop interface (pygame)
 │   ├── core/                       # Shared window, theme and algorithm registry
