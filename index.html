@@ -166,7 +166,11 @@
       <h1>AI Search Algorithms</h1>
       <p>Unified Interactive Problem &amp; Algorithm Visualizer</p>
     </div>
-    <div id="tabs" class="seg"></div>
+    <div id="tabs" class="seg">
+      <button class="btn" disabled>Vacuum Cleaner</button>
+      <button class="btn" disabled>8-Puzzle</button>
+      <button class="btn" disabled>Weighted Graph</button>
+    </div>
     <div id="algo-pill" class="algo-pill"></div>
   </header>
 
@@ -174,23 +178,34 @@
     <section class="card">
       <div class="toolbar">
         <span class="lbl">Algo</span>
-        <div id="algo-btns" class="seg"></div>
+        <div id="algo-btns" class="seg">
+          <button class="btn" disabled>BFS</button>
+          <button class="btn" disabled>DFS</button>
+          <button class="btn" disabled>UCS</button>
+          <button class="btn" disabled>DLS</button>
+          <button class="btn" disabled>IDS</button>
+          <button class="btn" disabled>Greedy</button>
+          <button class="btn" disabled>A*</button>
+        </div>
         <div id="setup" class="setup"></div>
-        <button id="run" class="btn primary" style="margin-left:auto">Run &amp; Play</button>
+        <button id="run" class="btn primary" style="margin-left:auto" data-py disabled>Run &amp; Play</button>
       </div>
 
-      <svg id="arena" viewBox="0 0 816 336" role="img" aria-label="Problem arena"></svg>
+      <svg id="arena" viewBox="0 0 816 336" role="img" aria-label="Problem arena">
+        <rect x="0" y="0" width="816" height="336" rx="12" fill="#E6E0D4"/>
+        <text x="408" y="168" text-anchor="middle" dominant-baseline="central" style="font-size:16px;fill:#6B655C">Loading Python runtime…</text>
+      </svg>
       <div id="caption" class="caption">Loading Python runtime…</div>
 
       <div class="pb">
-        <button id="b-first" class="btn" title="Go to first step">&laquo;</button>
-        <button id="b-prev" class="btn" title="Previous step (←)">&lsaquo;</button>
-        <button id="b-play" class="btn primary play" title="Play / pause (Space)">Play</button>
-        <button id="b-next" class="btn" title="Next step (→)">&rsaquo;</button>
-        <button id="b-last" class="btn" title="Go to last step">&raquo;</button>
+        <button id="b-first" class="btn" title="Go to first step" disabled>&laquo;</button>
+        <button id="b-prev" class="btn" title="Previous step (←)" disabled>&lsaquo;</button>
+        <button id="b-play" class="btn primary play" title="Play / pause (Space)" disabled>Play</button>
+        <button id="b-next" class="btn" title="Next step (→)" disabled>&rsaquo;</button>
+        <button id="b-last" class="btn" title="Go to last step" disabled>&raquo;</button>
         <span id="counter" class="counter">—</span>
       </div>
-      <input id="scrub" type="range" min="0" max="0" value="0" aria-label="Scrub steps">
+      <input id="scrub" type="range" min="0" max="0" value="0" aria-label="Scrub steps" disabled>
 
       <div class="sub">
         <span class="lbl">Speed</span>
@@ -198,14 +213,14 @@
 
         <div id="dls-box" class="dls-box">
           <span class="lbl">DLS limit</span>
-          <button id="dls-dec" class="btn small">-</button>
+          <button id="dls-dec" class="btn small" data-py disabled>-</button>
           <span id="dls-val" class="dls-val">3</span>
-          <button id="dls-inc" class="btn small">+</button>
+          <button id="dls-inc" class="btn small" data-py disabled>+</button>
         </div>
 
         <div class="seg" style="margin-left:auto">
-          <button id="m-sol" class="btn">Solution Path</button>
-          <button id="m-search" class="btn">Search Trace</button>
+          <button id="m-sol" class="btn" disabled>Solution Path</button>
+          <button id="m-search" class="btn" data-py disabled>Search Trace</button>
         </div>
       </div>
     </section>
@@ -224,7 +239,7 @@
   <section class="card cmp">
     <div class="head">
       <h2>Algorithm Performance Comparison (click a row to load)</h2>
-      <button id="refresh" class="btn small">Refresh</button>
+      <button id="refresh" class="btn small" data-py disabled>Refresh</button>
     </div>
     <table>
       <thead>
@@ -335,6 +350,7 @@ async function boot() {
       onclick: () => { S.speed = ms; if (S.playing) startTimer(); renderPlayback(); },
     }, lbl)));
 
+    document.querySelectorAll('[data-py]').forEach((b) => { b.disabled = false; });
     analyze();
     setBar('Ready. Python (Pyodide) is running in your browser — no server needed.');
   } catch (err) {
