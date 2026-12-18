@@ -133,6 +133,8 @@ class SearchApp:
                     fail_lbl = f"Cutoff: Reached depth limit (L = {r.get('limit')}). Increase limit."
                 elif r["aborted"]:
                     fail_lbl = "Stopped: Limit reached."
+                elif r.get("note"):
+                    fail_lbl = r["note"]
                 else:
                     fail_lbl = "No solution exists."
                 frames.append({"state": last_s, "action": None, "hl": -1, "label": fail_lbl})

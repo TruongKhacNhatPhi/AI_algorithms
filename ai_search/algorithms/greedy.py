@@ -1,6 +1,8 @@
 import heapq
 import time
 
+from ai_search.algorithms.hand_trace import DETAIL_LIMIT, attach, heap_view, view
+
 
 class Node:
     def __init__(self, state, parent=None, action=None, depth=0, cost=0, h=0):
@@ -25,7 +27,7 @@ def solution(node):
     return path, actions
 
 
-def Greedy(problem, start, max_expand=300000):
+def Greedy(problem, start, max_expand=300000, record=False, detail_limit=DETAIL_LIMIT):
     t0 = time.perf_counter()
     h_fn = getattr(problem, "heuristic", lambda s: 0)
     step_cost_fn = getattr(problem, "step_cost", lambda s, a, ns: 1)
@@ -60,10 +62,23 @@ def Greedy(problem, start, max_expand=300000):
             "frontier_size": len(frontier),
             "explored_size": len(explored),
         })
+        entry = trace[-1]
+        detail = record and len(trace) <= detail_limit
+
+        def frontier_view():
+            return heap_view(
+                frontier,
+                lambda e: e[2].state not in explored,
+                lambda e: view(e[2].state, e[2].action, e[2].depth, h=e[2].h),
+            )
 
         if problem.is_goal(st):
             goal_node = node
+            if detail:
+                entry["is_goal"] = True
+                attach(entry, [], *frontier_view())
             break
+        children = [] if detail else None
 
         if len(trace) >= max_expand:
             aborted = True
@@ -72,6 +87,9 @@ def Greedy(problem, start, max_expand=300000):
         for action in problem.actions(st):
             ns = problem.result(st, action)
             if ns in explored or ns in in_frontier:
+                if detail:
+                    why = "explored" if ns in explored else "frontier"
+                    children.append(view(ns, action, node.depth + 1, why, h=h_fn(ns)))
                 continue
             generated += 1
             counter += 1
@@ -80,6 +98,11 @@ def Greedy(problem, start, max_expand=300000):
             child = Node(ns, parent=node, action=action, depth=node.depth + 1, cost=ncost, h=nh)
             heapq.heappush(frontier, (nh, counter, child))
             in_frontier.add(ns)
+            if detail:
+                children.append(view(ns, action, child.depth, "added", h=nh))
+
+        if detail:
+            attach(entry, children, *frontier_view())
 
         max_frontier = max(max_frontier, len(frontier))
 

@@ -14,7 +14,10 @@ from ai_search.algorithms.bfs import BFS
 from ai_search.algorithms.dfs import DFS
 from ai_search.algorithms.dls import DLS
 from ai_search.algorithms.greedy import Greedy
+from ai_search.algorithms.hand_trace import DETAIL_LIMIT
 from ai_search.algorithms.ids import IDS
+from ai_search.algorithms.local_search import HillClimbing, SimulatedAnnealing
+from ai_search.algorithms.rbfs import RBFS
 from ai_search.algorithms.ucs import UCS
 from ai_search.problems import PROBLEMS, Puzzle8Problem, VacuumProblem
 
@@ -61,7 +64,30 @@ ALGORITHMS = {
         "structure": "Priority Queue (g+h)",
         "badge": "A* · Optimal f(n) = g + h",
     },
+    "RBFS": {
+        "run": RBFS,
+        "name": "Recursive Best-First Search",
+        "structure": "Recursive f-limit",
+        "badge": "RBFS · Linear Memory f(n)",
+    },
+    "HC": {
+        "run": HillClimbing,
+        "name": "Hill Climbing",
+        "structure": "Single state (best neighbor)",
+        "badge": "HC · Local Search",
+    },
+    "SA": {
+        "run": SimulatedAnnealing,
+        "name": "Simulated Annealing",
+        "structure": "Single state + temperature",
+        "badge": "SA · Random Moves, Cooling T",
+    },
 }
+
+
+# Thông tin của node đang mở rộng được gửi kèm cho bảng chạy tay.
+HAND_TRACE_NODE_KEYS = ("depth", "cost", "g", "h", "f", "limit", "cutoff", "is_goal",
+                        "frontier_size", "explored_size")
 
 
 def _problem(problem_id):
@@ -72,11 +98,11 @@ def _start(start):
     return tuple(start)
 
 
-def _run(algo_id, problem, start, dls_limit):
+def _run(algo_id, problem, start, dls_limit, record=False):
     run = ALGORITHMS[algo_id]["run"]
     if algo_id == "DLS":
-        return run(problem, start, limit=dls_limit)
-    return run(problem, start)
+        return run(problem, start, limit=dls_limit, record=record)
+    return run(problem, start, record=record)
 
 
 def _path_cost(problem, res):
@@ -105,12 +131,19 @@ def _search_frames(problem_id, res, algo_id, start):
         if "limit" in t:
             extra += f" · L={t['limit']}"
         cut_part = " [CUTOFF]" if t.get("cutoff") else ""
-        frames.append({
+        frame = {
             "state": t["state"],
             "action": t["action"],
             "hl": -1,
             "label": f"Expanding #{k + 1} ({where}) · {structure}: {t['frontier_size']}{extra}{cut_part}",
-        })
+        }
+        # Chi tiết "chạy tay" (chỉ có khi thuật toán chạy với record=True).
+        if "children" in t:
+            frame["node"] = {key: t[key] for key in HAND_TRACE_NODE_KEYS if key in t}
+            frame["children"] = t["children"]
+            frame["frontier"] = t["frontier"]
+            frame["frontier_total"] = t["frontier_total"]
+        frames.append(frame)
 
     if res["found"]:
         frames.append({
@@ -125,6 +158,8 @@ def _search_frames(problem_id, res, algo_id, start):
             label = f"Cutoff: Reached depth limit (L = {res.get('limit')}). Increase limit."
         elif res["aborted"]:
             label = "Stopped: Limit reached."
+        elif res.get("note"):
+            label = res["note"]
         else:
             label = "No solution exists."
         frames.append({"state": last, "action": None, "hl": -1, "label": label})
@@ -156,7 +191,8 @@ def analyze(problem_id, algo_id, start=None, dls_limit=3):
     problem = _problem(problem_id)
     st = _start(start)
 
-    res = _run(algo_id, problem, st, dls_limit)
+    # Bảng chạy tay hiện chỉ dùng cho 8-Puzzle.
+    res = _run(algo_id, problem, st, dls_limit, record=(problem_id == "puzzle8"))
 
     rows = []
     for aid in ALGORITHMS:
@@ -197,6 +233,7 @@ def analyze(problem_id, algo_id, start=None, dls_limit=3):
             "max_frontier": res["max_frontier"],
             "ms": res["ms"],
         },
+        "detail_limit": DETAIL_LIMIT,
         "frames": {
             "solution": _solution_frames(problem_id, problem, res),
             "search": _search_frames(problem_id, res, algo_id, st),

@@ -5,10 +5,13 @@ from ai_search.algorithms.dfs import DFS
 from ai_search.algorithms.dls import DLS
 from ai_search.algorithms.greedy import Greedy
 from ai_search.algorithms.ids import IDS
+from ai_search.algorithms.local_search import HillClimbing, SimulatedAnnealing
+from ai_search.algorithms.rbfs import RBFS
 from ai_search.algorithms.ucs import UCS
 from desktop.core.theme import (
     ASTAR_ACCENT, ASTAR_SOFT, DFS_ACCENT, DFS_SOFT, DLS_ACCENT, DLS_SOFT,
-    GREEDY_ACCENT, GREEDY_SOFT, IDS_ACCENT, IDS_SOFT, PRIMARY, PRIMARY_SOFT,
+    GREEDY_ACCENT, GREEDY_SOFT, HC_ACCENT, HC_SOFT, IDS_ACCENT, IDS_SOFT,
+    PRIMARY, PRIMARY_SOFT, RBFS_ACCENT, RBFS_SOFT, SA_ACCENT, SA_SOFT,
     UCS_ACCENT, UCS_SOFT,
 )
 
@@ -54,6 +57,24 @@ ALGORITHMS = {
         "category": "Informed", "structure": "Priority Queue (g+h)",
         "badge": "A* · Optimal f(n) = g + h",
         "accent": ASTAR_ACCENT, "soft": ASTAR_SOFT, "run": AStar,
+    },
+    "RBFS": {
+        "id": "RBFS", "name": "Recursive Best-First Search", "short": "RBFS",
+        "category": "Informed", "structure": "Recursive f-limit",
+        "badge": "RBFS · Linear Memory f(n)",
+        "accent": RBFS_ACCENT, "soft": RBFS_SOFT, "run": RBFS,
+    },
+    "HC": {
+        "id": "HC", "name": "Hill Climbing", "short": "HC",
+        "category": "Local search", "structure": "Single state (best neighbor)",
+        "badge": "HC · Local Search",
+        "accent": HC_ACCENT, "soft": HC_SOFT, "run": HillClimbing,
+    },
+    "SA": {
+        "id": "SA", "name": "Simulated Annealing", "short": "SA",
+        "category": "Local search", "structure": "Single state + temperature",
+        "badge": "SA · Random Moves, Cooling T",
+        "accent": SA_ACCENT, "soft": SA_SOFT, "run": SimulatedAnnealing,
     },
 }
 

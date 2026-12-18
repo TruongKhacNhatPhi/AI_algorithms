@@ -1,6 +1,8 @@
 import heapq
 import time
 
+from ai_search.algorithms.hand_trace import DETAIL_LIMIT, attach, heap_view, view
+
 
 class Node:
     def __init__(self, state, parent=None, action=None, depth=0, cost=0):
@@ -24,7 +26,7 @@ def solution(node):
     return path, actions
 
 
-def UCS(problem, start, max_expand=300000):
+def UCS(problem, start, max_expand=300000, record=False, detail_limit=DETAIL_LIMIT):
     t0 = time.perf_counter()
     start_node = Node(start, depth=0, cost=0)
     trace = []
@@ -55,10 +57,23 @@ def UCS(problem, start, max_expand=300000):
             "frontier_size": len(frontier),
             "explored_size": len(explored),
         })
+        entry = trace[-1]
+        detail = record and len(trace) <= detail_limit
+
+        def frontier_view():
+            return heap_view(
+                frontier,
+                lambda e: e[2].state not in explored and e[0] == best_cost.get(e[2].state),
+                lambda e: view(e[2].state, e[2].action, e[2].depth, g=e[0]),
+            )
 
         if problem.is_goal(st):
             goal_node = node
+            if detail:
+                entry["is_goal"] = True
+                attach(entry, [], *frontier_view())
             break
+        children = [] if detail else None
 
         if len(trace) >= max_expand:
             aborted = True
@@ -66,15 +81,26 @@ def UCS(problem, start, max_expand=300000):
 
         for action in problem.actions(st):
             ns = problem.result(st, action)
-            if ns in explored:
-                continue
             new_cost = cost + step_cost_fn(st, action, ns)
-            if new_cost < best_cost.get(ns, float("inf")):
+            if ns in explored:
+                if detail:
+                    children.append(view(ns, action, node.depth + 1, "explored", g=new_cost))
+                continue
+            old_cost = best_cost.get(ns)
+            if new_cost < (float("inf") if old_cost is None else old_cost):
+                if detail:
+                    status = "added" if old_cost is None else "updated"
+                    children.append(view(ns, action, node.depth + 1, status, g=new_cost))
                 best_cost[ns] = new_cost
                 generated += 1
                 counter += 1
                 child = Node(ns, parent=node, action=action, depth=node.depth + 1, cost=new_cost)
                 heapq.heappush(frontier, (new_cost, counter, child))
+            elif detail:
+                children.append(view(ns, action, node.depth + 1, "worse", g=new_cost))
+
+        if detail:
+            attach(entry, children, *frontier_view())
 
         max_frontier = max(max_frontier, len(frontier))
 

@@ -1,6 +1,8 @@
 import heapq
 import time
 
+from ai_search.algorithms.hand_trace import DETAIL_LIMIT, attach, heap_view, view
+
 
 class Node:
     def __init__(self, state, parent=None, action=None, depth=0, g=0, h=0):
@@ -25,7 +27,7 @@ def solution(node):
     return path, actions
 
 
-def AStar(problem, start, max_expand=300000):
+def AStar(problem, start, max_expand=300000, record=False, detail_limit=DETAIL_LIMIT):
     t0 = time.perf_counter()
     h_fn = getattr(problem, "heuristic", lambda s: 0)
     step_cost_fn = getattr(problem, "step_cost", lambda s, a, ns: 1)
@@ -61,10 +63,23 @@ def AStar(problem, start, max_expand=300000):
             "frontier_size": len(frontier),
             "explored_size": len(explored),
         })
+        entry = trace[-1]
+        detail = record and len(trace) <= detail_limit
+
+        def frontier_view():
+            return heap_view(
+                frontier,
+                lambda e: e[2].state not in explored and e[2].g == best_g.get(e[2].state),
+                lambda e: view(e[2].state, e[2].action, e[2].depth, g=e[2].g, h=e[2].h, f=e[0]),
+            )
 
         if problem.is_goal(st):
             goal_node = node
+            if detail:
+                entry["is_goal"] = True
+                attach(entry, [], *frontier_view())
             break
+        children = [] if detail else None
 
         if len(trace) >= max_expand:
             aborted = True
@@ -72,16 +87,29 @@ def AStar(problem, start, max_expand=300000):
 
         for action in problem.actions(st):
             ns = problem.result(st, action)
-            if ns in explored:
-                continue
             ng = node.g + step_cost_fn(st, action, ns)
-            if ng < best_g.get(ns, float("inf")):
+            if ns in explored:
+                if detail:
+                    eh = h_fn(ns)
+                    children.append(view(ns, action, node.depth + 1, "explored", g=ng, h=eh, f=ng + eh))
+                continue
+            old_g = best_g.get(ns)
+            if ng < (float("inf") if old_g is None else old_g):
                 best_g[ns] = ng
                 nh = h_fn(ns)
+                if detail:
+                    status = "added" if old_g is None else "updated"
+                    children.append(view(ns, action, node.depth + 1, status, g=ng, h=nh, f=ng + nh))
                 generated += 1
                 counter += 1
                 child = Node(ns, parent=node, action=action, depth=node.depth + 1, g=ng, h=nh)
                 heapq.heappush(frontier, (ng + nh, counter, child))
+            elif detail:
+                wh = h_fn(ns)
+                children.append(view(ns, action, node.depth + 1, "worse", g=ng, h=wh, f=ng + wh))
+
+        if detail:
+            attach(entry, children, *frontier_view())
 
         max_frontier = max(max_frontier, len(frontier))
 

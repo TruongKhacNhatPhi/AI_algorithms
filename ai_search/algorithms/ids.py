@@ -1,9 +1,10 @@
 import time
 
 from ai_search.algorithms.dls import DLS
+from ai_search.algorithms.hand_trace import DETAIL_LIMIT
 
 
-def IDS(problem, start, max_depth=50, max_expand=300000):
+def IDS(problem, start, max_depth=50, max_expand=300000, record=False, detail_limit=DETAIL_LIMIT):
     t0 = time.perf_counter()
     all_trace = []
     total_generated = 0
@@ -16,7 +17,8 @@ def IDS(problem, start, max_depth=50, max_expand=300000):
             final_res = {"found": False, "aborted": True, "path": [], "actions": []}
             break
 
-        res = DLS(problem, start, limit=level, max_expand=remaining)
+        res = DLS(problem, start, limit=level, max_expand=remaining,
+                  record=record, detail_limit=max(0, detail_limit - len(all_trace)))
         for t in res["trace"]:
             entry = dict(t)
             entry["limit"] = level

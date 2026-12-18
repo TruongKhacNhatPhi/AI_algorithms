@@ -38,6 +38,15 @@ class VacuumProblem:
         return (1 if s[1] == "Dirty" else 0) + (1 if s[2] == "Dirty" else 0)
 
     @staticmethod
+    def local_value(s):
+        # Giá trị cho Hill Climbing / Simulated Annealing (theo notebook Buổi 10):
+        # -(số phòng bẩn + 1 nếu phòng còn lại đang bẩn so với vị trí robot).
+        pos, room_a, room_b = s
+        other = room_b if pos == "A" else room_a
+        dirty = (room_a == "Dirty") + (room_b == "Dirty")
+        return -(dirty + (1 if other == "Dirty" else 0))
+
+    @staticmethod
     def format_start(s):
         return f"Initial state: Robot in Room {s[0]}, Room A: {s[1]}, Room B: {s[2]}"
 
@@ -85,6 +94,11 @@ class Puzzle8Problem:
     @staticmethod
     def step_cost(s, a, ns):
         return 1
+
+    @classmethod
+    def local_value(cls, s):
+        # Giá trị cho Hill Climbing / Simulated Annealing: -Manhattan distance.
+        return -cls.heuristic(s)
 
     @classmethod
     def heuristic(cls, s):
